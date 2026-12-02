@@ -25,7 +25,8 @@ local LAB = LibStub("LibActionButton-1.0")
 local LibEditMode = LibStub("LibEditMode")
 
 local BAR_COUNT = 11
-local BUTTON_COUNT = 12
+local BUTTON_COUNT = 12 -- one action page
+local MAX_BUTTONS = 24 -- bars 9-11 may run on into the next bar's page
 local BUTTON_SIZE = 45 -- ActionButtonTemplate
 
 local BARS = {
@@ -36,9 +37,9 @@ local BARS = {
     { page = 13, gameBar = 6 },
     { page = 14, gameBar = 7 },
     { page = 15, gameBar = 8 },
-    { page = 7 },
-    { page = 8 },
-    { page = 9 },
+    { page = 7, extendsTo = 9 },
+    { page = 8, extendsTo = 10 },
+    { page = 9, extendsTo = 11 },
     { page = 10 },
 }
 
@@ -116,6 +117,43 @@ local function IsWanted(index)
     return GripbarDB[EnabledKey(index)] == true and IsPageFree(BARS[index].page)
 end
 
+-- Bars 9-11 (internal 8-10) may hold up to 24 buttons: 13-24 take the next
+-- bar's first slots, and that bar keeps the rest of its page (and cannot run
+-- on itself). Bar 12 has no next bar.
+local Count
+
+local function Borrowed(index)
+    local prev = BARS[index - 1]
+    if not (prev and prev.extendsTo == index and IsWanted(index - 1)) then
+        return 0
+    end
+    return math.max(0, Count(index - 1) - BUTTON_COUNT)
+end
+
+local function MaxButtons(index)
+    local borrowed = Borrowed(index)
+    if borrowed > 0 then
+        return BUTTON_COUNT - borrowed
+    end
+    local next = BARS[index].extendsTo
+    if next and IsPageFree(BARS[next].page) then
+        return MAX_BUTTONS
+    end
+    return BUTTON_COUNT
+end
+
+function Count(index)
+    return math.max(0, math.min(MaxButtons(index), tonumber(Layout(index).buttons) or BUTTON_COUNT))
+end
+
+local function Slot(index, i)
+    local borrowed = Borrowed(index)
+    if i <= BUTTON_COUNT - borrowed then
+        return (BARS[index].page - 1) * BUTTON_COUNT + borrowed + i
+    end
+    return (BARS[BARS[index].extendsTo].page - 1) * BUTTON_COUNT + (i - BUTTON_COUNT)
+end
+
 local function ApplyPosition(bar)
     local position = Layout(bar.index).positions[LibEditMode:GetActiveLayoutName() or ""] or DefaultPosition(bar.index)
     bar:ClearAllPoints()
@@ -126,13 +164,14 @@ end
 -- rows as buttons a column.
 local function ApplyLayout(bar)
     local layout = Layout(bar.index)
-    local count = math.max(1, math.min(BUTTON_COUNT, layout.buttons))
-    local rows = math.max(1, math.min(count, layout.rows))
-    local columns = math.ceil(count / rows)
+    local count = Count(bar.index)
+    local rows = math.max(1, math.min(math.max(count, 1), layout.rows))
+    local columns = math.max(1, math.ceil(count / rows))
     local scale = layout.size / 100
     local step = BUTTON_SIZE * scale + layout.padding
     for i, button in ipairs(bar.buttons) do
         if i <= count then
+            button:SetState(0, "action", Slot(bar.index, i))
             local row, column = math.floor((i - 1) / columns), (i - 1) % columns
             button:SetScale(scale)
             button:ClearAllPoints()
@@ -140,10 +179,12 @@ local function ApplyLayout(bar)
             button:SetPoint("TOPLEFT", bar, "TOPLEFT", column * step / scale, -row * step / scale)
             button:Show()
         else
+            -- Empty, so its key binding cannot fire a slot another bar shows now.
+            button:SetState(0, "empty")
             button:Hide()
         end
     end
-    bar:SetSize(math.max(1, columns * step - layout.padding), math.max(1, math.ceil(count / columns) * step - layout.padding))
+    bar:SetSize(math.max(1, columns * step - layout.padding), math.max(1, math.ceil(math.max(count, 1) / columns) * step - layout.padding))
 end
 
 local function ButtonConfig(bar)
@@ -195,7 +236,8 @@ local function LayoutSettings(bar)
     local function Setter(key)
         return function(_, value)
             Layout(index)[key] = value
-            RefreshBar(bar)
+            -- A neighbour may lend or get back slots.
+            ns.ApplyExtraBars()
         end
     end
     local function Getter(key)
@@ -207,13 +249,14 @@ local function LayoutSettings(bar)
     return {
         {
             kind = kinds.Slider, name = L("Buttons"), default = LAYOUT_DEFAULTS.buttons,
-            minValue = 1, maxValue = BUTTON_COUNT, valueStep = 1,
+            desc = BARS[index].extendsTo and string.format(L("Over 12, the buttons take the first slots of %s, which keeps the rest."), BarName(BARS[index].extendsTo)) or nil,
+            minValue = 1, maxValue = #bar.buttons, valueStep = 1,
             get = Getter("buttons"), set = Setter("buttons"),
         },
         {
             kind = kinds.Slider, name = L("Rows"), default = LAYOUT_DEFAULTS.rows,
             desc = L("1 is a strip; as many rows as buttons is a column."),
-            minValue = 1, maxValue = BUTTON_COUNT, valueStep = 1,
+            minValue = 1, maxValue = #bar.buttons, valueStep = 1,
             get = Getter("rows"), set = Setter("rows"),
         },
         {
@@ -250,9 +293,9 @@ local function CreateBar(index)
     bar.buttons = {}
     bar:SetClampedToScreen(true)
     bar:SetSize(BUTTON_SIZE, BUTTON_SIZE)
-    for i = 1, BUTTON_COUNT do
+    for i = 1, info.extendsTo and MAX_BUTTONS or BUTTON_COUNT do
         local button = LAB:CreateButton(i, "GripbarExtraBar" .. index .. "Button" .. i, bar, ButtonConfig(bar))
-        button:SetState(0, "action", (info.page - 1) * BUTTON_COUNT + i)
+        button:SetState(0, "action", (info.page - 1) * BUTTON_COUNT + math.min(i, BUTTON_COUNT))
         bar.buttons[i] = button
     end
     LibEditMode:AddFrame(bar, function(_, layoutName, point, x, y)
@@ -318,7 +361,7 @@ end, "Gripbar extra bars events"))
 -- Key Bindings names (Bindings.xml).
 _G.BINDING_HEADER_GRIPBAR = "Gripbar"
 for index = 1, BAR_COUNT do
-    for i = 1, BUTTON_COUNT do
+    for i = 1, BARS[index].extendsTo and MAX_BUTTONS or BUTTON_COUNT do
         _G["BINDING_NAME_CLICK GripbarExtraBar" .. index .. "Button" .. i .. ":LeftButton"] =
             string.format(L("%s, button %d"), BarName(index), i)
     end

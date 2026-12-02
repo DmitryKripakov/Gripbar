@@ -426,6 +426,7 @@ if locale == "ruRU" then
         ["%s, button %d"] = "%s, кнопка %d",
         ["Buttons"] = "Кнопки",
         ["Rows"] = "Строки",
+        ["Over 12, the buttons take the first slots of %s, which keeps the rest."] = "Кнопки сверх 12 берут первые слоты панели «%s», у неё остаются остальные.",
         ["1 is a strip; as many rows as buttons is a column."] = "1 — полоска; столько строк, сколько кнопок, — столбец.",
         ["Icon size"] = "Размер значков",
         ["Icon padding"] = "Отступ между значками",
