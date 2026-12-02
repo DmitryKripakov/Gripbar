@@ -83,6 +83,8 @@ Pitfalls of WoW: Forever's gamepad UI and of addon code around it, learned while
 
 ## Edit Mode
 
+- **The pet buttons (LB + LT / RB + RT) cannot be moved on their own.** They are the page unit's `LeftClassAction` / `RightClassAction` (protected), and every press runs `ApplyExtraButtonStyles`, which re-anchors them from `self.anchorInfo` (saved at OnLoad: `BottomCenteredAnchor`, +-138, -50). Writing `anchorInfo` taints the press (the pet command would be blocked in combat). What works: move `BottomCenteredAnchor` (the buttons and their `Left/RightInputPrompt` follow) and move its `Bar` back by the same amount (Badges.lua `ApplyPetButtonsOffset`). Spacing them apart would need buttons of our own.
+
 - Extra settings in the game's Edit Mode window of a system (here `Enum.EditModeSystem.GamepadMainActionBar`) go through LibEditMode (p3lim, embedded unmodified in `Libs/`, shared through LibStub: the highest minor loaded wins for every addon). It draws them in its own panel under the game's dialog (`lib.internal.extension`); EditMode.lua docks that panel's column inside the dialog the way Lucky's Actionbars does, and leaves the docking to Lucky's when it is loaded (both dock the same shared panel). The panel's "Reset to default" resets every addon's settings there, so it is hidden.
 - The library's licence allows bundling it only unmodified (files may be left out, not changed).
 

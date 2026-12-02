@@ -259,6 +259,10 @@ local function RegisterSettings()
     AddSlider("badge_both_y", L("Vertical"), -200, 200, 1,
         L("Moves the native LT + RT prompt under the bottom bar (crossbar units; 0 = where the game puts it). Also: /grip badge both <x> <y>."), "right")
 
+    AddSubheader(L("Native pet buttons (LB + LT, RB + RT)"))
+    AddSlider("petButtonsY", L("Vertical"), -150, 150, 1,
+        L("Raises the game's pet buttons (LB + LT, RB + RT) with their prompts, or lowers them with a negative value; the bottom bar stays. Not in the compact layout."))
+
     AddCheckbox("gamepadOnly", L("Only show in gamepad mode"),
         L("Hides the paddle panels while the interface is in mouse and keyboard mode."),
         function()

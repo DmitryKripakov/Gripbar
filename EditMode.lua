@@ -89,6 +89,8 @@ local function BuildSettings()
         },
         ValueSlider(L("Bottom badge height"), L("Raises the native LT + RT prompt under the bottom bar, or lowers it with a negative value."),
             "badge_both_y", -100, 100, 1, -22),
+        ValueSlider(L("Pet buttons height"), L("Raises the game's pet buttons (LB + LT, RB + RT) with their prompts, or lowers them with a negative value; the bottom bar stays. Not in the compact layout."),
+            "petButtonsY", -150, 150, 1, 0),
     }
     return settings
 end

@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Layout sliders in the game's Edit Mode: select the gamepad crossbar and Gripbar's size, inactive opacity, top and bottom paddle spacing / height and the LT / RT and LT + RT badge positions show inside its settings window, with a button to the full settings page. Needs a full client restart (new files).
+- The game's pet buttons (LB + LT, RB + RT) and their prompts can be moved up or down (Edit Mode and the settings page); the bottom bar stays where it is. Moving them apart is not possible: the game puts them back on every press, and changing where it puts them would block the pet commands in combat.
 
 ## 1.2.4
 

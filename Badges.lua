@@ -158,6 +158,65 @@ local function Discover()
     end
 end
 
+-- The game's pet buttons (LB + LT pet commands, RB + RT pet spells: the page
+-- unit's LeftClassAction / RightClassAction) and their prompts are anchored to
+-- BottomCenteredAnchor. The buttons cannot be moved on their own: every press
+-- re-anchors them from a table the game filled at load (anchorInfo), and
+-- writing that table would taint the press. So the anchor moves by petButtonsY
+-- and the bottom bar, its only other child, moves back by the same amount.
+-- The game never re-anchors either of them; Lucky's Actionbars moves the anchor
+-- ("Bottom height"), so a point someone else set becomes the new base.
+-- Not in the compact layout, where the other three bars sit on this anchor too.
+local pet = { applying = false }
+
+local function ApplyPetButtonsOffset()
+    local pageUnit = GetPageUnit()
+    local anchor = pageUnit and pageUnit.BottomCenteredAnchor
+    local bar = anchor and anchor.Bar
+    -- Not before PLAYER_ENTERING_WORLD: Lucky's Actionbars saves the anchor's
+    -- point as its baseline at PLAYER_LOGIN and must not take our offset in.
+    if not anchor or not bar or not pet.ready then
+        return
+    end
+    if InCombatLockdown() then
+        ns.pendingBadgeRefresh = true
+        return
+    end
+    local dy = tonumber(GripbarDB and GripbarDB.petButtonsY) or 0
+    if type(pageUnit.ShouldUseCompactLayout) == "function" and SafeCall(pageUnit.ShouldUseCompactLayout, pageUnit) then
+        dy = 0
+    end
+    local point, relativeTo, relativePoint, x, y = anchor:GetPoint(1)
+    if not point then
+        return
+    end
+    if not pet.lastY or math.abs(y - pet.lastY) > 0.01 then
+        pet.baseY = y
+    end
+    if not pet.hooked then
+        pet.hooked = true
+        hooksecurefunc(anchor, "SetPoint", ns.Guard(function()
+            if not pet.applying then
+                ApplyPetButtonsOffset()
+            end
+        end, "Gripbar pet buttons hook"))
+        if type(pageUnit.RefreshCompactLayout) == "function" then
+            hooksecurefunc(pageUnit, "RefreshCompactLayout", ns.Guard(ApplyPetButtonsOffset, "Gripbar pet buttons compact hook"))
+        end
+    end
+    local newY = pet.baseY + dy
+    if pet.appliedDy == dy and pet.lastY and math.abs(newY - y) < 0.01 then
+        return
+    end
+    pet.applying = true
+    anchor:ClearAllPoints()
+    anchor:SetPoint(point, relativeTo, relativePoint, x, newY)
+    bar:ClearAllPoints()
+    bar:SetPoint("CENTER", anchor, "CENTER", 0, -dy)
+    pet.applying = false
+    pet.lastY, pet.appliedDy = newY, dy
+end
+
 local function ApplyBadgeOffsets()
     Discover()
     ns.pendingBadgeRefresh = false
@@ -167,6 +226,7 @@ local function ApplyBadgeOffsets()
             ApplyOne(info)
         end
     end
+    ApplyPetButtonsOffset()
 end
 
 local function SetBadgeOffset(key, x, y)
@@ -223,6 +283,9 @@ events:RegisterEvent("PLAYER_REGEN_ENABLED")
 events:SetScript("OnEvent", ns.Guard(function(_, event)
     if event == "PLAYER_REGEN_ENABLED" and not ns.pendingBadgeRefresh then
         return
+    end
+    if event == "PLAYER_ENTERING_WORLD" then
+        pet.ready = true
     end
     ApplyBadgeOffsets()
 end, "Gripbar badge events"))

@@ -76,6 +76,8 @@ local function EnsureDatabase()
             db[name] = Clamp(db[name], -200, 200, (name == "badge_both_y") and -22 or 0)
         end
     end
+    -- The game's pet buttons (LB + LT / RB + RT) up or down (Badges.lua).
+    db.petButtonsY = Clamp(db.petButtonsY, -150, 150, 0)
     Default(db, "gamepadOnly", true)
     -- The native bar under each panel draws its own focus highlight.
     Default(db, "highlightActivePanel", false)

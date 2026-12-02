@@ -421,6 +421,9 @@ if locale == "ruRU" then
         ["Bottom badge height"] = "Значок LT + RT: высота",
         ["Raises the native LT + RT prompt under the bottom bar, or lowers it with a negative value."] = "Поднимает родной значок LT + RT под нижней панелью, отрицательное значение опускает.",
         ["All Gripbar settings"] = "Все настройки Gripbar",
+        ["Pet buttons height"] = "Кнопки питомца: высота",
+        ["Raises the game's pet buttons (LB + LT, RB + RT) with their prompts, or lowers them with a negative value; the bottom bar stays. Not in the compact layout."] = "Поднимает родные кнопки питомца (LB + LT, RB + RT) вместе с их значками, отрицательное значение опускает; нижняя панель остаётся на месте. Не работает в компактной панели команд.",
+        ["Native pet buttons (LB + LT, RB + RT)"] = "Родные кнопки питомца (LB + LT, RB + RT)",
     }
 end
 
