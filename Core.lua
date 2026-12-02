@@ -28,11 +28,11 @@ local LAYOUT = {
     -- like the native slots do (32 -> 40).
     PADDLE_SPREAD_X = 32,
     PADDLE_SPREAD_Y = 34,
-    -- Defaults per row (the user's tuned layout, 2026-11-10).
-    SPREAD_TOP_X = 26,
-    SPREAD_TOP_Y = 32,
-    SPREAD_BOTTOM_X = 26,
-    SPREAD_BOTTOM_Y = 32,
+    -- Defaults per row (the user's tuned layout, 2026-12-02).
+    SPREAD_TOP_X = 28,
+    SPREAD_TOP_Y = 30,
+    SPREAD_BOTTOM_X = 28,
+    SPREAD_BOTTOM_Y = 30,
     DEFAULT_HUD_SCALE = 0.75,
     COUNT_TEXT_SCALE = 1.15,
     PADDLE_SPREAD_MAX = 200,

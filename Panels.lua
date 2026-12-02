@@ -32,7 +32,14 @@ local lastCrossbarFocused
 -- gameplay one (game menu, bags, settings) owns the controller. Polled rather
 -- than registered through BindToCoreBindingActive so no addon code runs inside
 -- Blizzard's listener loop. Unknown counts as focused, as before.
+-- Mirrors the game's AreActionBarsUsable (MainActionBarFrame.lua): in Edit
+-- Mode the bars count as usable (the focused one expanded) although Edit
+-- Mode's binding set is on the stack.
 local function IsNativeCrossbarFocused()
+    local main = _G.GamepadMainActionBarFrame
+    if main and main.editModeActive then
+        return true
+    end
     local manager = GamepadSharedUtility and GamepadSharedUtility.InputBindingManager
     if type(manager) ~= "table" or type(manager.IsOnlyCoreBindingSetActive) ~= "function" then
         return true

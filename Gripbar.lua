@@ -197,7 +197,7 @@ end
 
 local function PrintHelp()
     Print(L("Commands (/gripbar works the same as /grip):"))
-    Print(L("/grip spread [top|bottom] [x y] | reset - show or set how far the paddles sit from their bar centre (default top 26 32, bottom 26 32)"))
+    Print(L("/grip spread [top|bottom] [x y] | reset - show or set how far the paddles sit from their bar centre (default top 28 30, bottom 28 30)"))
     Print(L("/grip clear <base|lt|rt|both> <1-4> - clear one paddle action"))
     Print(L("/grip or /grip options - open native settings"))
     Print(L("/grip diag - show native gamepad integration diagnostics"))
@@ -265,7 +265,7 @@ SlashCmdList.GRIPBAR = function(message)
             end
             local x, y = tonumber(args[first]), tonumber(args[first + 1] or args[first])
             if not x or not y then
-                Print(L("Usage: /grip spread [top|bottom] <x> <y>  (0-200, default top 26 32, bottom 26 32), or /grip spread reset"))
+                Print(L("Usage: /grip spread [top|bottom] <x> <y>  (0-200, default top 28 30, bottom 28 30), or /grip spread reset"))
                 return
             end
             if rows.top then
