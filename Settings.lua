@@ -449,7 +449,7 @@ local function RegisterSettings()
     extraNote:SetPoint("TOPLEFT", 20, y - 2)
     extraNote:SetWidth(520)
     extraNote:SetJustifyH("LEFT")
-    extraNote:SetText(L("Action bars of your own for the gamepad UI. Place and set them up in Edit Mode; bind their buttons in Key Bindings > Gripbar. Extra Bars 1-7 use the slots of the game's bars 2-8 (the keyboard UI shows the same actions); 8-11 use slots of their own."))
+    extraNote:SetText(L("Action bars of your own for the gamepad UI. Place and set them up in Edit Mode; bind their buttons in Key Bindings > Gripbar. Extra Bars 2-8 use the slots of the game's bars 2-8 (the keyboard UI shows the same actions); 9-12 use slots of their own."))
     y = y - 44
 
     for index = 1, ns.EXTRA_BAR_COUNT do

@@ -10,9 +10,9 @@
 -- game's shared button lists (taint, see KNOWLEDGE.md).
 --
 -- Slots, all kept by the server per character:
---   Extra Bar 1-7: the game's bars 2-8 (pages 6, 5, 3, 4, 13, 14, 15), so the
+--   Extra Bar 2-8 (internal 1-7): the game's bars 2-8 (pages 6, 5, 3, 4, 13, 14, 15), so the
 --     keyboard UI's bars show the same actions;
---   Extra Bar 8-11: pages 7-10, which no bar of the game shows. Some classes'
+--   Extra Bar 9-12 (internal 8-11): pages 7-10, which no bar of the game shows. Some classes'
 --     forms put Action Bar 1 on these pages: such a page is not offered.
 --
 -- Placed and set up in the game's Edit Mode (LibEditMode), bound in Key
@@ -76,8 +76,15 @@ local function IsPageFree(page)
     return not (taken and taken[page])
 end
 
+-- Numbered like the game's bars: the bar on the game's bar 8 slots is Extra
+-- Bar 8, the four of our own follow as 9-12. Frame names (and so key
+-- bindings) keep the internal index 1-11.
+local function DisplayNumber(index)
+    return index + 1
+end
+
 local function BarName(index)
-    return string.format(L("Extra Bar %d"), index)
+    return string.format(L("Extra Bar %d"), DisplayNumber(index))
 end
 
 local function EnabledKey(index)
