@@ -307,6 +307,29 @@ local function CreateBar(index)
     return bar
 end
 
+-- A test build bound the keys as ":Keybind" clicks (GripbarDB.extraBarBindsKeybind);
+-- move such keys back to the ":LeftButton" clicks of Bindings.xml.
+local function MigrateBindings()
+    if InCombatLockdown() or not GripbarDB.extraBarBindsKeybind then
+        return
+    end
+    local moved = 0
+    for index = 1, BAR_COUNT do
+        for i = 1, MAX_BUTTONS do
+            local name = "CLICK GripbarExtraBar" .. index .. "Button" .. i
+            for _, key in ipairs({ GetBindingKey(name .. ":Keybind") }) do
+                SetBinding(key, name .. ":LeftButton")
+                moved = moved + 1
+            end
+        end
+    end
+    if moved > 0 then
+        SaveBindings(GetCurrentBindingSet())
+    end
+    ns.Log(string.format("[extrabars] moved %d key binding(s) back to the LeftButton click", moved))
+    GripbarDB.extraBarBindsKeybind = nil
+end
+
 local function ApplyAll()
     if InCombatLockdown() then
         pending = true
@@ -349,6 +372,7 @@ events:SetScript("OnEvent", ns.Guard(function(_, event, name)
         LibEditMode:RegisterCallback("layout", ns.Guard(ApplyAll))
         LibEditMode:RegisterCallback("enter", ns.Guard(function() SetEditing(true) end))
         LibEditMode:RegisterCallback("exit", ns.Guard(function() SetEditing(false) end))
+        MigrateBindings()
         ApplyAll()
     elseif event == "PLAYER_REGEN_ENABLED" then
         if pending then
