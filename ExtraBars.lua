@@ -193,6 +193,10 @@ local function ButtonConfig(bar)
     return {
         showGrid = layout.showEmpty or editing,
         keyBoundTarget = false,
+        -- A key press arrives as the "Keybind" button: the library then casts
+        -- whatever modifier is held. As "LeftButton", Shift (the pick-up
+        -- modifier) made it a pick-up click, so Shift+key did nothing.
+        keyBoundClickButton = "Keybind",
     }
 end
 
@@ -307,6 +311,29 @@ local function CreateBar(index)
     return bar
 end
 
+-- Keys bound before the switch to ":Keybind" (1.2.4 test builds) move over.
+local function MigrateBindings()
+    if InCombatLockdown() or GripbarDB.extraBarBindsKeybind then
+        return
+    end
+    local moved = 0
+    for index = 1, BAR_COUNT do
+        for i = 1, BARS[index].extendsTo and MAX_BUTTONS or BUTTON_COUNT do
+            local name = "GripbarExtraBar" .. index .. "Button" .. i
+            local keys = { GetBindingKey("CLICK " .. name .. ":LeftButton") }
+            for _, key in ipairs(keys) do
+                SetBinding(key, "CLICK " .. name .. ":Keybind")
+                moved = moved + 1
+            end
+        end
+    end
+    if moved > 0 then
+        SaveBindings(GetCurrentBindingSet())
+        ns.Log(string.format("[extrabars] moved %d key binding(s) to the Keybind click", moved))
+    end
+    GripbarDB.extraBarBindsKeybind = true
+end
+
 local function ApplyAll()
     if InCombatLockdown() then
         pending = true
@@ -349,6 +376,7 @@ events:SetScript("OnEvent", ns.Guard(function(_, event, name)
         LibEditMode:RegisterCallback("layout", ns.Guard(ApplyAll))
         LibEditMode:RegisterCallback("enter", ns.Guard(function() SetEditing(true) end))
         LibEditMode:RegisterCallback("exit", ns.Guard(function() SetEditing(false) end))
+        MigrateBindings()
         ApplyAll()
     elseif event == "PLAYER_REGEN_ENABLED" then
         if pending then
@@ -364,7 +392,7 @@ _G.BINDING_HEADER_GRIPBAR = "Gripbar"
 _G.BINDING_CATEGORY_GRIPBAR = "Gripbar"
 for index = 1, BAR_COUNT do
     for i = 1, BARS[index].extendsTo and MAX_BUTTONS or BUTTON_COUNT do
-        _G["BINDING_NAME_CLICK GripbarExtraBar" .. index .. "Button" .. i .. ":LeftButton"] =
+        _G["BINDING_NAME_CLICK GripbarExtraBar" .. index .. "Button" .. i .. ":Keybind"] =
             string.format(L("%s, button %d"), BarName(index), i)
     end
 end
