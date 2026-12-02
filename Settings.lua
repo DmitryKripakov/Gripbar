@@ -443,6 +443,29 @@ local function RegisterSettings()
         )
     end
 
+    AddSection(L("Extra bars"))
+
+    local extraNote = content:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    extraNote:SetPoint("TOPLEFT", 20, y - 2)
+    extraNote:SetWidth(520)
+    extraNote:SetJustifyH("LEFT")
+    extraNote:SetText(L("Action bars of your own for the gamepad UI. Place and set them up in Edit Mode; bind their buttons in Key Bindings > Gripbar. Extra Bars 1-7 use the slots of the game's bars 2-8 (the keyboard UI shows the same actions); 8-11 use slots of their own."))
+    y = y - 44
+
+    for index = 1, ns.EXTRA_BAR_COUNT do
+        local info = ns.EXTRA_BARS[index]
+        local label = ns.ExtraBarName(index)
+        if info.gameBar then
+            label = label .. " " .. string.format(L("(game bar %d)"), info.gameBar)
+        end
+        local tooltip = ns.IsExtraBarPageFree(index)
+            and L("Shows this bar. It appears in the middle of the screen; move it in Edit Mode.")
+            or L("Not available: your class's forms or stances use these action slots.")
+        AddCheckbox("extraBar" .. index, label, tooltip, function()
+            ns.ApplyExtraBars()
+        end, (index % 2 == 1) and (index == ns.EXTRA_BAR_COUNT and nil or "left") or "right")
+    end
+
     AddSection(L("Diagnostics"))
 
     AddButton(

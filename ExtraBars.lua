@@ -1,0 +1,325 @@
+-- Gripbar Extra Bars: action bars of our own for the gamepad UI, where the
+-- game shows none of its bars 2-8 (MultiActionBar_Update needs its keyboard
+-- main bar, and its gamepad Edit Mode layout has no place for them; showing
+-- its frames anyway would run its bar code under our name).
+--
+-- Buttons come from LibActionButton-1.0 (Libs/): secure action buttons with the
+-- game's ActionButtonTemplate look and all of an action button's behaviour
+-- (cooldowns, range, usable, counts, proc glow, drag, hotkey text, its own
+-- spell flyout). Not the game's ActionBarButtonTemplate, whose OnLoad joins the
+-- game's shared button lists (taint, see KNOWLEDGE.md).
+--
+-- Slots, all kept by the server per character:
+--   Extra Bar 1-7: the game's bars 2-8 (pages 6, 5, 3, 4, 13, 14, 15), so the
+--     keyboard UI's bars show the same actions;
+--   Extra Bar 8-11: pages 7-10, which no bar of the game shows. Some classes'
+--     forms put Action Bar 1 on these pages: such a page is not offered.
+--
+-- Placed and set up in the game's Edit Mode (LibEditMode), bound in Key
+-- Bindings > Gripbar (Bindings.xml: CLICK GripbarExtraBar<n>Button<i>).
+local _, ns = ...
+
+local L = ns.L
+
+local LAB = LibStub("LibActionButton-1.0")
+local LibEditMode = LibStub("LibEditMode")
+
+local BAR_COUNT = 11
+local BUTTON_COUNT = 12
+local BUTTON_SIZE = 45 -- ActionButtonTemplate
+
+local BARS = {
+    { page = 6, gameBar = 2 },
+    { page = 5, gameBar = 3 },
+    { page = 3, gameBar = 4 },
+    { page = 4, gameBar = 5 },
+    { page = 13, gameBar = 6 },
+    { page = 14, gameBar = 7 },
+    { page = 15, gameBar = 8 },
+    { page = 7 },
+    { page = 8 },
+    { page = 9 },
+    { page = 10 },
+}
+
+-- Pages a class's forms or stances may swap Action Bar 1 to (bonus bars).
+-- Kept wide on purpose: a page left out here would mix form actions in.
+local FORM_PAGES = {
+    DRUID = { [7] = true, [8] = true, [9] = true, [10] = true },
+    ROGUE = { [7] = true, [8] = true },
+    WARRIOR = { [7] = true, [8] = true, [9] = true },
+    PRIEST = { [7] = true },
+}
+
+local LAYOUT_DEFAULTS = {
+    buttons = 12,
+    rows = 1,
+    size = 100,
+    padding = 2,
+    visibility = "always",
+    showEmpty = true,
+}
+
+local VISIBILITY = {
+    always = "[petbattle][vehicleui][overridebar] hide; show",
+    combat = "[petbattle][vehicleui][overridebar] hide; [combat] show; hide",
+    nocombat = "[petbattle][vehicleui][overridebar] hide; [combat] hide; show",
+}
+
+local bars = {}
+local editing = false
+local pending = false
+
+local function IsPageFree(page)
+    local _, class = UnitClass("player")
+    local taken = FORM_PAGES[class]
+    return not (taken and taken[page])
+end
+
+local function BarName(index)
+    return string.format(L("Extra Bar %d"), index)
+end
+
+local function EnabledKey(index)
+    return "extraBar" .. index
+end
+
+local function Layout(index)
+    GripbarDB.extraBarLayouts = type(GripbarDB.extraBarLayouts) == "table" and GripbarDB.extraBarLayouts or {}
+    local layout = GripbarDB.extraBarLayouts[index]
+    if type(layout) ~= "table" then
+        layout = {}
+        GripbarDB.extraBarLayouts[index] = layout
+    end
+    for key, value in pairs(LAYOUT_DEFAULTS) do
+        if layout[key] == nil then
+            layout[key] = value
+        end
+    end
+    layout.positions = type(layout.positions) == "table" and layout.positions or {}
+    return layout
+end
+
+local function DefaultPosition(index)
+    -- In the middle of the screen, each bar a little lower than the last.
+    return { point = "CENTER", x = 0, y = 120 - (index - 1) * 50 }
+end
+
+local function IsWanted(index)
+    return GripbarDB[EnabledKey(index)] == true and IsPageFree(BARS[index].page)
+end
+
+local function ApplyPosition(bar)
+    local position = Layout(bar.index).positions[LibEditMode:GetActiveLayoutName() or ""] or DefaultPosition(bar.index)
+    bar:ClearAllPoints()
+    bar:SetPoint(position.point, UIParent, position.point, position.x, position.y)
+end
+
+-- Buttons fill rows left to right, top to bottom; one row is a strip, as many
+-- rows as buttons a column.
+local function ApplyLayout(bar)
+    local layout = Layout(bar.index)
+    local count = math.max(1, math.min(BUTTON_COUNT, layout.buttons))
+    local rows = math.max(1, math.min(count, layout.rows))
+    local columns = math.ceil(count / rows)
+    local scale = layout.size / 100
+    local step = BUTTON_SIZE * scale + layout.padding
+    for i, button in ipairs(bar.buttons) do
+        if i <= count then
+            local row, column = math.floor((i - 1) / columns), (i - 1) % columns
+            button:SetScale(scale)
+            button:ClearAllPoints()
+            -- Offsets are in the button's own (scaled) units.
+            button:SetPoint("TOPLEFT", bar, "TOPLEFT", column * step / scale, -row * step / scale)
+            button:Show()
+        else
+            button:Hide()
+        end
+    end
+    bar:SetSize(math.max(1, columns * step - layout.padding), math.max(1, math.ceil(count / columns) * step - layout.padding))
+end
+
+local function ButtonConfig(bar)
+    local layout = Layout(bar.index)
+    return {
+        showGrid = layout.showEmpty or editing,
+        keyBoundTarget = false,
+    }
+end
+
+local function ApplyConfig(bar)
+    local config = ButtonConfig(bar)
+    for _, button in ipairs(bar.buttons) do
+        button:UpdateConfig(config)
+        button:SetAttribute("buttonlock", GetCVarBool("lockActionBars"))
+    end
+end
+
+local function VisibilityDriver(bar)
+    if not IsWanted(bar.index) then
+        return "hide"
+    end
+    if editing then
+        return "show"
+    end
+    if GripbarDB.gamepadOnly ~= false and ns.IsGamepadInterfaceActive and not ns.IsGamepadInterfaceActive() then
+        return "hide"
+    end
+    return VISIBILITY[Layout(bar.index).visibility] or VISIBILITY.always
+end
+
+local function ApplyVisibility(bar)
+    RegisterStateDriver(bar, "visibility", VisibilityDriver(bar))
+end
+
+local function RefreshBar(bar)
+    if InCombatLockdown() then
+        pending = true
+        return
+    end
+    ApplyLayout(bar)
+    ApplyPosition(bar)
+    ApplyConfig(bar)
+    ApplyVisibility(bar)
+end
+
+local function LayoutSettings(bar)
+    local index = bar.index
+    local function Setter(key)
+        return function(_, value)
+            Layout(index)[key] = value
+            RefreshBar(bar)
+        end
+    end
+    local function Getter(key)
+        return function()
+            return Layout(index)[key]
+        end
+    end
+    local kinds = LibEditMode.SettingType
+    return {
+        {
+            kind = kinds.Slider, name = L("Buttons"), default = LAYOUT_DEFAULTS.buttons,
+            minValue = 1, maxValue = BUTTON_COUNT, valueStep = 1,
+            get = Getter("buttons"), set = Setter("buttons"),
+        },
+        {
+            kind = kinds.Slider, name = L("Rows"), default = LAYOUT_DEFAULTS.rows,
+            desc = L("1 is a strip; as many rows as buttons is a column."),
+            minValue = 1, maxValue = BUTTON_COUNT, valueStep = 1,
+            get = Getter("rows"), set = Setter("rows"),
+        },
+        {
+            kind = kinds.Slider, name = L("Icon size"), default = LAYOUT_DEFAULTS.size,
+            minValue = 50, maxValue = 200, valueStep = 5,
+            get = Getter("size"), set = Setter("size"),
+        },
+        {
+            kind = kinds.Slider, name = L("Icon padding"), default = LAYOUT_DEFAULTS.padding,
+            minValue = 0, maxValue = 20, valueStep = 1,
+            get = Getter("padding"), set = Setter("padding"),
+        },
+        {
+            kind = kinds.Dropdown, name = L("Bar visible"), default = LAYOUT_DEFAULTS.visibility,
+            values = {
+                { text = L("Always"), value = "always" },
+                { text = L("In combat"), value = "combat" },
+                { text = L("Out of combat"), value = "nocombat" },
+            },
+            get = Getter("visibility"), set = Setter("visibility"),
+        },
+        {
+            kind = kinds.Checkbox, name = L("Always show buttons"), default = LAYOUT_DEFAULTS.showEmpty,
+            desc = L("Shows empty slots too. Off: only slots holding an action show (empty ones still show while an action is on the cursor)."),
+            get = Getter("showEmpty"), set = Setter("showEmpty"),
+        },
+    }
+end
+
+local function CreateBar(index)
+    local info = BARS[index]
+    local bar = CreateFrame("Frame", "GripbarExtraBar" .. index, UIParent, "SecureHandlerStateTemplate")
+    bar.index = index
+    bar.buttons = {}
+    bar:SetClampedToScreen(true)
+    bar:SetSize(BUTTON_SIZE, BUTTON_SIZE)
+    for i = 1, BUTTON_COUNT do
+        local button = LAB:CreateButton(i, "GripbarExtraBar" .. index .. "Button" .. i, bar, ButtonConfig(bar))
+        button:SetState(0, "action", (info.page - 1) * BUTTON_COUNT + i)
+        bar.buttons[i] = button
+    end
+    LibEditMode:AddFrame(bar, function(_, layoutName, point, x, y)
+        Layout(index).positions[layoutName] = { point = point, x = x, y = y }
+    end, DefaultPosition(index), "Gripbar: " .. BarName(index))
+    LibEditMode:AddFrameSettings(bar, LayoutSettings(bar))
+    bars[index] = bar
+    return bar
+end
+
+local function ApplyAll()
+    if InCombatLockdown() then
+        pending = true
+        return
+    end
+    pending = false
+    for index = 1, BAR_COUNT do
+        local bar = bars[index]
+        if not bar and IsWanted(index) then
+            bar = CreateBar(index)
+        end
+        if bar then
+            RefreshBar(bar)
+        end
+    end
+end
+
+-- Only the visibility drivers (gamepad / keyboard UI switched).
+local function UpdateExtraBarsVisibility()
+    if InCombatLockdown() then
+        pending = true
+        return
+    end
+    for _, bar in pairs(bars) do
+        ApplyVisibility(bar)
+    end
+end
+
+local function SetEditing(on)
+    editing = on
+    ApplyAll()
+end
+
+local events = CreateFrame("Frame")
+events:RegisterEvent("PLAYER_LOGIN")
+events:RegisterEvent("PLAYER_REGEN_ENABLED")
+events:RegisterEvent("CVAR_UPDATE")
+events:SetScript("OnEvent", ns.Guard(function(_, event, name)
+    if event == "PLAYER_LOGIN" then
+        LibEditMode:RegisterCallback("layout", ns.Guard(ApplyAll))
+        LibEditMode:RegisterCallback("enter", ns.Guard(function() SetEditing(true) end))
+        LibEditMode:RegisterCallback("exit", ns.Guard(function() SetEditing(false) end))
+        ApplyAll()
+    elseif event == "PLAYER_REGEN_ENABLED" then
+        if pending then
+            ApplyAll()
+        end
+    elseif event == "CVAR_UPDATE" and name == "lockActionBars" then
+        ApplyAll()
+    end
+end, "Gripbar extra bars events"))
+
+-- Key Bindings names (Bindings.xml).
+_G.BINDING_HEADER_GRIPBAR = "Gripbar"
+for index = 1, BAR_COUNT do
+    for i = 1, BUTTON_COUNT do
+        _G["BINDING_NAME_CLICK GripbarExtraBar" .. index .. "Button" .. i .. ":LeftButton"] =
+            string.format(L("%s, button %d"), BarName(index), i)
+    end
+end
+
+ns.EXTRA_BARS = BARS
+ns.EXTRA_BAR_COUNT = BAR_COUNT
+ns.ExtraBarName = BarName
+ns.IsExtraBarPageFree = function(index) return IsPageFree(BARS[index].page) end
+ns.ApplyExtraBars = ApplyAll
+ns.UpdateExtraBarsVisibility = UpdateExtraBarsVisibility

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Extra bars for the gamepad UI: up to 11 action bars of your own (settings page > Extra bars), placed and set up in Edit Mode (buttons, rows, icon size and padding, visibility, empty slots) and bound in Key Bindings > Gripbar. Extra Bars 1-7 share the action slots of the game's bars 2-8; 8-11 use action pages 7-10 (not offered where a class's forms use them). Needs a full client restart (new files).
 - In Edit Mode the focused bar's paddles are expanded like the game's own bar (they shrank to the collapsed size while the game's bar stayed large).
 - New default paddle spread: 28 / 30 for both rows (was 26 / 32).
 - Layout sliders in the game's Edit Mode: select the gamepad crossbar and Gripbar's size, inactive opacity, top and bottom paddle spacing / height and the LT / RT and LT + RT badge positions show inside its settings window, with buttons to undo Gripbar's changes since Edit Mode opened, to reset its layout to the defaults, and to open the full settings page. Needs a full client restart (new files).

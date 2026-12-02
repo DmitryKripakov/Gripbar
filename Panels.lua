@@ -98,6 +98,8 @@ local function UpdatePanelVisibility()
         if panel then
             panel:SetShown(shown)
         end
+    end    if ns.UpdateExtraBarsVisibility then
+        ns.UpdateExtraBarsVisibility()
     end
 end
 

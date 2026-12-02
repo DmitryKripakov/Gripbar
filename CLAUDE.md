@@ -42,6 +42,7 @@ The game's UI source (for reading how the crossbar really works): `git clone --d
 | GameActions.lua | The game's Interact / Inspect / Back / Jump / shortcuts as macros (`GB <name>`), live pictures |
 | Settings.lua | The settings page |
 | EditMode.lua | Sliders in the game's Edit Mode window of the crossbar (LibEditMode in Libs/) |
+| ExtraBars.lua, Bindings.xml | Extra action bars for the gamepad UI (LibActionButton), Edit Mode setup, Key Bindings entries |
 | Gripbar.lua | Entry point: events, polling, slash commands (`/grip`) |
 
 ## Releases

@@ -89,7 +89,7 @@ If you like Gripbar, please also have a look at Backhand and the other SNRN addo
 
 The glyph textures (`Media/Glyph*.tga`) and the addon icon are drawn by `tools/glyphs.py`; no game art is copied.
 
-Gripbar bundles [LibEditMode](https://github.com/p3lim-wow/LibEditMode) by p3lim (its own licence in `Libs/LibEditMode/LICENSE.txt`) and LibStub (public domain).
+Gripbar bundles [LibEditMode](https://github.com/p3lim-wow/LibEditMode) by p3lim (its own licence in `Libs/LibEditMode/LICENSE.txt`) LibActionButton-1.0, LibButtonGlow-1.0 and CallbackHandler-1.0 by Nevcairiel (BSD licence, in each file) and LibStub (public domain).
 
 ## License
 
