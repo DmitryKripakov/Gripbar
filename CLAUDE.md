@@ -41,6 +41,7 @@ The game's UI source (for reading how the crossbar really works): `git clone --d
 | TopFace.lua | Own X / Y / B / A: cells (normal, enemy, LB, RB, LB+RB), secure header and snippets, the reclaim wrap on the game's face buttons, watchdog, self-test |
 | GameActions.lua | The game's Interact / Inspect / Back / Jump / shortcuts as macros (`GB <name>`), live pictures |
 | Settings.lua | The settings page |
+| EditMode.lua | Sliders in the game's Edit Mode window of the crossbar (LibEditMode in Libs/) |
 | Gripbar.lua | Entry point: events, polling, slash commands (`/grip`) |
 
 ## Releases

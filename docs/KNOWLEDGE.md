@@ -81,6 +81,11 @@ Pitfalls of WoW: Forever's gamepad UI and of addon code around it, learned while
 - Our frames live in the crossbar's strata (`HIGH` draws over the map), at a higher level.
 - A frame anchored to a game button follows its size, collapse / expand and pressed motion for free; ours moving alone must move its companions (the mini cell) the same way.
 
+## Edit Mode
+
+- Extra settings in the game's Edit Mode window of a system (here `Enum.EditModeSystem.GamepadMainActionBar`) go through LibEditMode (p3lim, embedded unmodified in `Libs/`, shared through LibStub: the highest minor loaded wins for every addon). It draws them in its own panel under the game's dialog (`lib.internal.extension`); EditMode.lua docks that panel's column inside the dialog the way Lucky's Actionbars does, and leaves the docking to Lucky's when it is loaded (both dock the same shared panel). The panel's "Reset to default" resets every addon's settings there, so it is hidden.
+- The library's licence allows bundling it only unmodified (files may be left out, not changed).
+
 ## Releases
 
 - `.pkgmeta` leaves `docs`, `tools` and dotfiles out of the zip. A `v*` tag builds the GitHub release (BigWigs packager); CurseForge uploads are manual until the webhook or `CF_API_KEY` route is set up (one of them, not both).

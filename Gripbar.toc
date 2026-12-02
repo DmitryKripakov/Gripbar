@@ -12,6 +12,9 @@
 ## SavedVariables: GripbarDB, GripbarDebugLog
 ## SavedVariablesPerCharacter: GripbarCharDB
 
+Libs\LibStub\LibStub.lua
+Libs\LibEditMode\embed.xml
+
 Core.lua
 Locale.lua
 Debug.lua
@@ -31,4 +34,5 @@ PageBinds.lua
 TopFace.lua
 GameActions.lua
 Settings.lua
+EditMode.lua
 Gripbar.lua

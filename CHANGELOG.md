@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Layout sliders in the game's Edit Mode: select the gamepad crossbar and Gripbar's size, inactive opacity, top and bottom paddle spacing / height and the LT / RT and LT + RT badge positions show inside its settings window, with a button to the full settings page. Needs a full client restart (new files).
+
 ## 1.2.4
 
 - A spell menu (portals, teleports, pet calls) dropped on a Gripbar slot goes back onto the cursor with a note, instead of a Lua error on every press: only the game's own crossbar slots can open these menus.

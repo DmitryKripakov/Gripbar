@@ -401,6 +401,26 @@ if locale == "ruRU" then
         ["Glow test off."] = "Проверка свечения выключена.",
         ["Learning cancelled; nothing was changed."] = "Обучение отменено; ничего не изменено.",
         ["Warning: this stance bar uses action slots %d-%d, which include paddle slot %d. Actions placed on either may replace each other. Please report this with /grip diag output."] = "Внимание: панель этой стойки использует слоты действий %d-%d, среди которых слот лепестка %d. Действия в них могут заменять друг друга. Сообщите об этом, приложив вывод /grip diag.",
+        -- Edit Mode sliders (EditMode.lua).
+        ["Size"] = "Размер",
+        ["Size of every paddle slot, in percent of the native crossbar slots. Positions do not move."] = "Размер слотов лепестков в процентах от родных слотов крестовины. Позиции не сдвигаются.",
+        ["Inactive opacity"] = "Непрозрачность неактивных",
+        ["Opacity of the three unfocused paddle panels, in percent."] = "Непрозрачность трёх панелей лепестков без фокуса, в процентах.",
+        ["Top paddles spacing"] = "Верхние лепестки: ширина",
+        ["How far the top paddle slots (L4 / R4) sit left and right of their bar's centre."] = "Насколько далеко влево и вправо от центра своей панели стоят верхние слоты лепестков (L4 / R4).",
+        ["Top paddles height"] = "Верхние лепестки: высота",
+        ["How far above their bar's centre the top paddle slots sit."] = "Насколько выше центра своей панели стоят верхние слоты лепестков.",
+        ["Bottom paddles spacing"] = "Нижние лепестки: ширина",
+        ["How far the bottom paddle slots (L5 / R5) sit left and right of their bar's centre."] = "Насколько далеко влево и вправо от центра своей панели стоят нижние слоты лепестков (L5 / R5).",
+        ["Bottom paddles height"] = "Нижние лепестки: высота",
+        ["How far below their bar's centre the bottom paddle slots sit."] = "Насколько ниже центра своей панели стоят нижние слоты лепестков.",
+        ["Side badges spacing"] = "Значки LT / RT: ширина",
+        ["Moves the native LT and RT prompts under the side bars apart, or closer with a negative value (0 = where the game puts them)."] = "Раздвигает родные значки LT и RT под боковыми панелями, отрицательное значение сближает (0 — где их ставит игра).",
+        ["Side badges height"] = "Значки LT / RT: высота",
+        ["Raises the native LT and RT prompts under the side bars, or lowers them with a negative value (0 = where the game puts them)."] = "Поднимает родные значки LT и RT под боковыми панелями, отрицательное значение опускает (0 — где их ставит игра).",
+        ["Bottom badge height"] = "Значок LT + RT: высота",
+        ["Raises the native LT + RT prompt under the bottom bar, or lowers it with a negative value."] = "Поднимает родной значок LT + RT под нижней панелью, отрицательное значение опускает.",
+        ["All Gripbar settings"] = "Все настройки Gripbar",
     }
 end
 
