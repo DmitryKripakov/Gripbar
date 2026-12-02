@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.4
 
 - A spell menu (portals, teleports, pet calls) dropped on a Gripbar slot goes back onto the cursor with a note, instead of a Lua error on every press: only the game's own crossbar slots can open these menus.
 
