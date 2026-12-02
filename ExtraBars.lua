@@ -60,6 +60,8 @@ local LAYOUT_DEFAULTS = {
     padding = 2,
     visibility = "always",
     showEmpty = true,
+    showHotkeys = true,
+    showMacroNames = true,
 }
 
 local VISIBILITY = {
@@ -193,6 +195,10 @@ local function ButtonConfig(bar)
     return {
         showGrid = layout.showEmpty or editing,
         keyBoundTarget = false,
+        hideElements = {
+            hotkey = not layout.showHotkeys,
+            macro = not layout.showMacroNames,
+        },
     }
 end
 
@@ -283,6 +289,16 @@ local function LayoutSettings(bar)
             kind = kinds.Checkbox, name = L("Always show buttons"), default = LAYOUT_DEFAULTS.showEmpty,
             desc = L("Shows empty slots too. Off: only slots holding an action show (empty ones still show while an action is on the cursor)."),
             get = Getter("showEmpty"), set = Setter("showEmpty"),
+        },
+        {
+            kind = kinds.Checkbox, name = L("Show key names"), default = LAYOUT_DEFAULTS.showHotkeys,
+            desc = L("Shows the bound key in the corner of each button."),
+            get = Getter("showHotkeys"), set = Setter("showHotkeys"),
+        },
+        {
+            kind = kinds.Checkbox, name = L("Show macro names"), default = LAYOUT_DEFAULTS.showMacroNames,
+            desc = L("Shows the macro's name at the bottom of buttons holding a macro."),
+            get = Getter("showMacroNames"), set = Setter("showMacroNames"),
         },
     }
 end
