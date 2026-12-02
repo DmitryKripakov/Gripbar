@@ -26,7 +26,7 @@ local LibEditMode = LibStub("LibEditMode")
 
 local BAR_COUNT = 11
 local BUTTON_COUNT = 12 -- one action page
-local MAX_BUTTONS = 24 -- bars 9-11 may run on into the next bar's page
+local MAX_BUTTONS = 16 -- bars 9-11 may run on into the next bar's page (4 x 4)
 local BUTTON_SIZE = 45 -- ActionButtonTemplate
 
 local BARS = {
@@ -117,7 +117,7 @@ local function IsWanted(index)
     return GripbarDB[EnabledKey(index)] == true and IsPageFree(BARS[index].page)
 end
 
--- Bars 9-11 (internal 8-10) may hold up to 24 buttons: 13-24 take the next
+-- Bars 9-11 (internal 8-10) may hold up to 16 buttons: 13-16 take the next
 -- bar's first slots, and that bar keeps the rest of its page (and cannot run
 -- on itself). Bar 12 has no next bar.
 local Count
