@@ -1,4 +1,4 @@
--- Gripbar Extra Bars: action bars of our own for the gamepad UI, where the
+-- Grip bars (internally "extra bars"): action bars of our own for the gamepad UI, where the
 -- game shows none of its bars 2-8 (MultiActionBar_Update needs its keyboard
 -- main bar, and its gamepad Edit Mode layout has no place for them; showing
 -- its frames anyway would run its bar code under our name).
@@ -10,13 +10,14 @@
 -- game's shared button lists (taint, see KNOWLEDGE.md).
 --
 -- Slots, all kept by the server per character:
---   Extra Bar 2-8 (internal 1-7): the game's bars 2-8 (pages 6, 5, 3, 4, 13, 14, 15), so the
+--   Grip Bar 2-8 (internal 1-7): the game's bars 2-8 (pages 6, 5, 3, 4, 13, 14, 15), so the
 --     keyboard UI's bars show the same actions;
---   Extra Bar 9-12 (internal 8-11): pages 7-10, which no bar of the game shows. Some classes'
+--   Grip Bar 9-12 (internal 8-11): pages 7-10, which no bar of the game shows. Some classes'
 --     forms put Action Bar 1 on these pages: such a page is not offered.
 --
 -- Placed and set up in the game's Edit Mode (LibEditMode), bound in Key
--- Bindings > Gripbar (Bindings.xml: CLICK GripbarExtraBar<n>Button<i>).
+-- Bindings, category Gripbar (Bindings.xml: CLICK GripbarExtraBar<n>Button<i>).
+-- Shown as "Grip Bar N" so they read as Gripbar's, not the game's.
 local _, ns = ...
 
 local L = ns.L
@@ -85,7 +86,7 @@ local function DisplayNumber(index)
 end
 
 local function BarName(index)
-    return string.format(L("Extra Bar %d"), DisplayNumber(index))
+    return string.format(L("Grip Bar %d"), DisplayNumber(index))
 end
 
 local function EnabledKey(index)
@@ -300,7 +301,7 @@ local function CreateBar(index)
     end
     LibEditMode:AddFrame(bar, function(_, layoutName, point, x, y)
         Layout(index).positions[layoutName] = { point = point, x = x, y = y }
-    end, DefaultPosition(index), "Gripbar: " .. BarName(index))
+    end, DefaultPosition(index), BarName(index))
     LibEditMode:AddFrameSettings(bar, LayoutSettings(bar))
     bars[index] = bar
     return bar
@@ -360,6 +361,7 @@ end, "Gripbar extra bars events"))
 
 -- Key Bindings names (Bindings.xml).
 _G.BINDING_HEADER_GRIPBAR = "Gripbar"
+_G.BINDING_CATEGORY_GRIPBAR = "Gripbar"
 for index = 1, BAR_COUNT do
     for i = 1, BARS[index].extendsTo and MAX_BUTTONS or BUTTON_COUNT do
         _G["BINDING_NAME_CLICK GripbarExtraBar" .. index .. "Button" .. i .. ":LeftButton"] =
