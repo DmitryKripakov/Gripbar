@@ -46,6 +46,50 @@ local function ValueSlider(name, desc, key, minValue, maxValue, step, default, s
     }
 end
 
+-- Every value the sliders write, with its default. The game's "Revert
+-- changes" only covers its own settings; ours are saved at once, so Edit Mode
+-- keeps a copy of them from when it opened.
+local function LayoutDefaults()
+    local layout = ns.LAYOUT
+    return {
+        hudScale = layout.DEFAULT_HUD_SCALE,
+        inactiveOpacity = 1.0,
+        spreadTopX = layout.SPREAD_TOP_X,
+        spreadTopY = layout.SPREAD_TOP_Y,
+        spreadBottomX = layout.SPREAD_BOTTOM_X,
+        spreadBottomY = layout.SPREAD_BOTTOM_Y,
+        badge_lt_x = 0, badge_lt_y = 0,
+        badge_rt_x = 0, badge_rt_y = 0,
+        badge_both_x = 0, badge_both_y = -22,
+        petButtonsY = 0,
+    }
+end
+
+local snapshot
+
+local function TakeSnapshot()
+    snapshot = {}
+    for key, default in pairs(LayoutDefaults()) do
+        snapshot[key] = Num(key, default)
+    end
+end
+
+local function RedrawSliders()
+    local lib = LibStub and LibStub("LibEditMode", true)
+    local extension = lib and lib.internal and lib.internal.extension
+    if extension and extension:IsShown() and extension.systemID then
+        extension:Update(extension.systemID, extension.subSystemID)
+    end
+end
+
+local function SetValues(values)
+    for key, value in pairs(values) do
+        GripbarDB[key] = value
+    end
+    Apply()
+    RedrawSliders()
+end
+
 local function BuildSettings()
     local layout = ns.LAYOUT
     local max = layout.PADDLE_SPREAD_MAX
@@ -168,8 +212,16 @@ local function RegisterEditModeSettings()
     end
     lib:AddSystemSettings(system, settings)
     lib:AddSystemSettingsButtons(system, {
+        { text = L("Undo Gripbar changes"), click = function()
+            if snapshot then SetValues(snapshot) end
+        end },
+        { text = L("Reset Gripbar layout"), click = function() SetValues(LayoutDefaults()) end },
         { text = L("All Gripbar settings"), click = function() ns.OpenSettings() end },
     })
+    lib:RegisterCallback("enter", ns.Guard(TakeSnapshot))
+    if EditModeManagerFrame and EditModeManagerFrame:IsShown() then
+        TakeSnapshot()
+    end
     local lucky = C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("Luckys_Actionbars")
     if not lucky then
         DockIntoDialog(lib)
