@@ -7,6 +7,7 @@ ignore:
   - .gitignore
   - .gitattributes
   - .pkgmeta
+  - CLAUDE.md
 
 manual-changelog:
   filename: CHANGELOG.md
