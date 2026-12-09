@@ -157,8 +157,24 @@ local function Slot(index, i)
     return (BARS[BARS[index].extendsTo].page - 1) * BUTTON_COUNT + (i - BUTTON_COUNT)
 end
 
+-- The position saved for the active Edit Mode layout; for a layout with none yet
+-- (a new one, or one another device made active) the last position the bar was
+-- placed at in any layout, and only then the default in the middle.
+local function SavedPosition(index)
+    local layout = Layout(index)
+    local name = LibEditMode:GetActiveLayoutName()
+    local position = name and layout.positions[name]
+    if type(position) ~= "table" then
+        position = layout.lastPosition
+    end
+    if type(position) ~= "table" or not position.point then
+        position = DefaultPosition(index)
+    end
+    return position
+end
+
 local function ApplyPosition(bar)
-    local position = Layout(bar.index).positions[LibEditMode:GetActiveLayoutName() or ""] or DefaultPosition(bar.index)
+    local position = SavedPosition(bar.index)
     bar:ClearAllPoints()
     bar:SetPoint(position.point, UIParent, position.point, position.x, position.y)
 end
@@ -315,11 +331,20 @@ local function CreateBar(index)
         button:SetState(0, "action", (info.page - 1) * BUTTON_COUNT + math.min(i, BUTTON_COUNT))
         bar.buttons[i] = button
     end
+    -- Known before LibEditMode hears of it: AddFrame may run the "layout"
+    -- callbacks (and so ApplyAll) right inside, and a bar not yet in bars[]
+    -- was made a second time there (two working Grip Bars, one of them
+    -- orphaned at the default spot; moving it wrote over the saved spot).
+    bars[index] = bar
     LibEditMode:AddFrame(bar, function(_, layoutName, point, x, y)
-        Layout(index).positions[layoutName] = { point = point, x = x, y = y }
+        local position = { point = point, x = x, y = y }
+        local layout = Layout(index)
+        if layoutName then
+            layout.positions[layoutName] = position
+        end
+        layout.lastPosition = position
     end, DefaultPosition(index), BarName(index))
     LibEditMode:AddFrameSettings(bar, LayoutSettings(bar))
-    bars[index] = bar
     return bar
 end
 
@@ -346,20 +371,54 @@ local function MigrateBindings()
     GripbarDB.extraBarBindsKeybind = nil
 end
 
+local applying, applyAgain = false, false
+
+local function ApplyAllOnce()
+    for index = 1, BAR_COUNT do
+        local bar = bars[index]
+        if not bar and IsWanted(index) then
+            local existing = _G["GripbarExtraBar" .. index]
+            if existing then
+                -- Never a second frame of that name: two would both work and
+                -- only one would follow Edit Mode.
+                ns.Log(string.format("[extrabars] GripbarExtraBar%d already exists, not made again", index))
+                if existing.index == index and existing.buttons then
+                    bars[index] = existing
+                    bar = existing
+                end
+            else
+                bar = CreateBar(index)
+            end
+        end
+        if bar then
+            RefreshBar(bar)
+        end
+    end
+end
+
+-- Not re-entered: a call from inside (LibEditMode's callbacks fire while a bar
+-- registers) only asks for one more pass once this one is done.
 local function ApplyAll()
     if InCombatLockdown() then
         pending = true
         return
     end
+    if applying then
+        applyAgain = true
+        return
+    end
     pending = false
-    for index = 1, BAR_COUNT do
-        local bar = bars[index]
-        if not bar and IsWanted(index) then
-            bar = CreateBar(index)
-        end
-        if bar then
-            RefreshBar(bar)
-        end
+    applying = true
+    local ok, err
+    local passes = 0
+    repeat
+        applyAgain = false
+        passes = passes + 1
+        ok, err = pcall(ApplyAllOnce)
+    until not ok or not applyAgain or passes >= 3
+    applying = false
+    if not ok then
+        error(err, 0)
     end
 end
 

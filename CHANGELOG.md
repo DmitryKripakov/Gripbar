@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Grip bars: a bar no longer shows up twice (a second working copy at the default spot in the middle, whose move in Edit Mode wrote over the spot you had set). A layout with no spot saved yet (a new one, or one made active on another device) puts the bar where you last placed it, not in the middle.
 - Grip bars: "Show key names" and "Show macro names" checkboxes in each bar's Edit Mode settings.
 - Grip bars for the gamepad UI: up to 11 action bars of your own (settings page > Grip bars), placed and set up in Edit Mode (buttons, rows, icon size and padding, visibility, empty slots) and bound in Key Bindings > Gripbar (a category of its own). Grip Bars 2-8 share the action slots of the game's bars 2-8 (numbered like them); 9-12 use action pages 7-10; bars 9-11 take up to 16 buttons, the ones over 12 on the next bar's first slots (not offered where a class's forms use them). Needs a full client restart (new files).
 - In Edit Mode the focused bar's paddles are expanded like the game's own bar (they shrank to the collapsed size while the game's bar stayed large).
