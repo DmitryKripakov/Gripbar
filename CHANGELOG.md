@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Grip bars: a border around the whole bar, chosen in its Edit Mode settings (None, Tooltip, Dialog, Metal, Simple panel, Inset: the game's own frame art), even on every side, with its padding, its opacity and a dark background of adjustable opacity.
+- Grip bars: a border around the whole bar, chosen in its Edit Mode settings (None, Tooltip, Dialog, Simple panel, Inset: the game's own frame art), even on every side, with its padding, its opacity and a dark background of adjustable opacity.
 - Grip bars: "Keep relative position" places a bar by its share of the screen, so it stays at the same spot on another resolution or UI scale (PC and Steam Deck).
 - Grip bars: "Bar visible" is a slider now; the game's dropdown menu, opened from an addon, made leaving Edit Mode error in the raid frames and blocked the gamepad's interact target.
 - Grip bars: a bar no longer shows up twice (a second working copy at the default spot in the middle, whose move in Edit Mode wrote over the spot you had set). A layout with no spot saved yet (a new one, or one made active on another device) puts the bar where you last placed it, not in the middle.

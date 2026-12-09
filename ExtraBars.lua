@@ -76,7 +76,6 @@ local LAYOUT_DEFAULTS = {
 local BORDERS = {
     { key = "tooltip", layout = "TooltipDefaultLayout", name = "Tooltip" },
     { key = "dialog", layout = "Dialog", name = "Dialog" },
-    { key = "metal", layout = "GenericMetal", name = "Metal" },
     { key = "panel", layout = "SimplePanelTemplate", name = "Simple panel" },
     { key = "inset", layout = "InsetFrameTemplate", name = "Inset" },
 }

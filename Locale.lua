@@ -450,7 +450,6 @@ if locale == "ruRU" then
         ["Places the bar by its share of the screen's width and height, so it stays at the same spot of the screen on another resolution or UI scale (PC and Steam Deck)."] = "Ставит панель по доле ширины и высоты экрана, чтобы она стояла в том же месте экрана при другом разрешении или масштабе интерфейса (ПК и Steam Deck).",
         ["Tooltip"] = "Подсказка",
         ["Dialog"] = "Диалог",
-        ["Metal"] = "Металл",
         ["Simple panel"] = "Простая панель",
         ["Inset"] = "Вдавленная",
         ["Shows the macro's name at the bottom of buttons holding a macro."] = "Показывает название макроса внизу кнопок с макросом.",
