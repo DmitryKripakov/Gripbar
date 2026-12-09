@@ -65,6 +65,8 @@ local LAYOUT_DEFAULTS = {
     border = "none",
     borderPadding = 4,
     borderBackground = 50,
+    borderOpacity = 100,
+    relative = false,
 }
 
 -- Frames around a bar: the game's own nine-slice art (NineSliceLayouts of
@@ -188,10 +190,27 @@ local function SavedPosition(index)
     return position
 end
 
+-- Offsets are in UI units, and UIParent's size in units depends on the
+-- screen's shape and the UI scale: the same offsets land elsewhere on a Steam
+-- Deck (16:10, other scale) than on a PC. A position also keeps its offsets as
+-- fractions of UIParent's width / height (fx / fy); "Keep relative position"
+-- places the bar by those.
+local function AddFractions(position)
+    local width, height = UIParent:GetWidth(), UIParent:GetHeight()
+    if type(position) == "table" and position.x and width and width > 0 and height and height > 0 then
+        position.fx = position.x / width
+        position.fy = position.y / height
+    end
+end
+
 local function ApplyPosition(bar)
     local position = SavedPosition(bar.index)
+    local x, y = position.x, position.y
+    if Layout(bar.index).relative and position.fx and position.fy then
+        x, y = position.fx * UIParent:GetWidth(), position.fy * UIParent:GetHeight()
+    end
     bar:ClearAllPoints()
-    bar:SetPoint(position.point, UIParent, position.point, position.x, position.y)
+    bar:SetPoint(position.point, UIParent, position.point, x, y)
 end
 
 -- Buttons fill rows left to right, top to bottom; one row is a strip, as many
@@ -234,13 +253,43 @@ local function BorderLayout(info)
     if type(layout) ~= "table" then
         return nil
     end
-    local copy = {}
+    -- The layouts' x / y offsets fit the game's own windows (a title bar,
+    -- uneven sides): dropped, so every side sits the same way; the frame is
+    -- pushed out by each edge's own thickness instead (BorderInsets).
+    local copy = { mirrorLayout = layout.mirrorLayout }
     for key, value in pairs(layout) do
-        if key ~= "Center" then
-            copy[key] = value
+        if key ~= "Center" and type(value) == "table" then
+            copy[key] = {
+                atlas = value.atlas,
+                layer = value.layer,
+                subLevel = value.subLevel,
+                mirrorLayout = value.mirrorLayout,
+            }
         end
     end
     return copy
+end
+
+local function AtlasSize(atlas)
+    local info = atlas and C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(atlas)
+    if info then
+        return info.width or 0, info.height or 0
+    end
+    return 0, 0
+end
+
+-- How far each edge's art reaches: the frame goes out by this much past the
+-- padding, so the edges' inner side is the padding away from the buttons.
+local function BorderInsets(layout)
+    local function piece(name, fallback)
+        local p = layout[name] or layout[fallback]
+        return p and p.atlas
+    end
+    local left = AtlasSize(piece("LeftEdge", "RightEdge"))
+    local right = AtlasSize(piece("RightEdge", "LeftEdge"))
+    local _, top = AtlasSize(piece("TopEdge", "BottomEdge"))
+    local _, bottom = AtlasSize(piece("BottomEdge", "TopEdge"))
+    return left, right, top, bottom
 end
 
 -- Only the borders whose art this client has (the corner atlas is there).
@@ -271,6 +320,8 @@ local function BorderFrame(bar, info)
             if not ok then
                 frame:Hide()
                 frame = false
+            else
+                frame.insets = { BorderInsets(layout) }
             end
         end
         bar.borders[info.key] = frame
@@ -300,16 +351,19 @@ local function ApplyBorder(bar)
     local level = math.max(0, bar:GetFrameLevel())
     background:SetFrameLevel(level)
     background:ClearAllPoints()
-    background:SetPoint("TOPLEFT", bar, "TOPLEFT", -pad, pad)
-    background:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", pad, -pad)
+    local inner = math.max(0, pad)
+    background:SetPoint("TOPLEFT", bar, "TOPLEFT", -inner, inner)
+    background:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", inner, -inner)
     local alpha = (tonumber(layout.borderBackground) or LAYOUT_DEFAULTS.borderBackground) / 100
     background:SetShown(shown ~= nil and alpha > 0)
     background.texture:SetAlpha(alpha)
     if shown then
+        local left, right, top, bottom = unpack(shown.insets)
         shown:SetFrameLevel(level)
+        shown:SetAlpha((tonumber(layout.borderOpacity) or LAYOUT_DEFAULTS.borderOpacity) / 100)
         shown:ClearAllPoints()
-        shown:SetPoint("TOPLEFT", bar, "TOPLEFT", -pad, pad)
-        shown:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", pad, -pad)
+        shown:SetPoint("TOPLEFT", bar, "TOPLEFT", -(pad + left), pad + top)
+        shown:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", pad + right, -(pad + bottom))
         shown:Show()
     end
 end
@@ -378,6 +432,39 @@ local function LayoutSettings(bar)
         end
     end
     local kinds = LibEditMode.SettingType
+    -- A choice as a slider whose value shows the choice's name. Not a
+    -- dropdown: a menu opened from addon code taints the game's gamepad frame
+    -- focus (FrameControlsManager), and leaving Edit Mode then errors in the
+    -- game's raid frames and blocks SetPreferredGamepadInteractTarget.
+    local function Choice(name, desc, key, values)
+        local function IndexOf(value)
+            for i, v in ipairs(values) do
+                if v.value == value then
+                    return i
+                end
+            end
+            return 1
+        end
+        return {
+            kind = kinds.Slider, name = name, desc = desc,
+            default = IndexOf(LAYOUT_DEFAULTS[key]),
+            minValue = 1, maxValue = math.max(2, #values), valueStep = 1,
+            formatter = function(value)
+                local v = values[math.floor((tonumber(value) or 1) + 0.5)]
+                return v and v.text or ""
+            end,
+            get = function()
+                return IndexOf(Layout(index)[key])
+            end,
+            set = function(_, value)
+                local v = values[math.floor((tonumber(value) or 1) + 0.5)]
+                if v then
+                    Layout(index)[key] = v.value
+                    ns.ApplyExtraBars()
+                end
+            end,
+        }
+    end
     local borderValues = { { text = L("None"), value = "none" } }
     for _, info in ipairs(AvailableBorders()) do
         borderValues[#borderValues + 1] = { text = L(info.name), value = info.key }
@@ -405,15 +492,11 @@ local function LayoutSettings(bar)
             minValue = 0, maxValue = 20, valueStep = 1,
             get = Getter("padding"), set = Setter("padding"),
         },
-        {
-            kind = kinds.Dropdown, name = L("Bar visible"), default = LAYOUT_DEFAULTS.visibility,
-            values = {
-                { text = L("Always"), value = "always" },
-                { text = L("In combat"), value = "combat" },
-                { text = L("Out of combat"), value = "nocombat" },
-            },
-            get = Getter("visibility"), set = Setter("visibility"),
-        },
+        Choice(L("Bar visible"), nil, "visibility", {
+            { text = L("Always"), value = "always" },
+            { text = L("In combat"), value = "combat" },
+            { text = L("Out of combat"), value = "nocombat" },
+        }),
         {
             kind = kinds.Checkbox, name = L("Always show buttons"), default = LAYOUT_DEFAULTS.showEmpty,
             desc = L("Shows empty slots too. Off: only slots holding an action show (empty ones still show while an action is on the cursor)."),
@@ -429,23 +512,45 @@ local function LayoutSettings(bar)
             desc = L("Shows the macro's name at the bottom of buttons holding a macro."),
             get = Getter("showMacroNames"), set = Setter("showMacroNames"),
         },
-        {
-            kind = kinds.Dropdown, name = L("Border"), default = LAYOUT_DEFAULTS.border,
-            desc = L("A frame around the whole bar, in the game's own art."),
-            values = borderValues,
-            get = Getter("border"), set = Setter("border"),
-        },
+        Choice(L("Border"), L("A frame around the whole bar, in the game's own art."), "border", borderValues),
         {
             kind = kinds.Slider, name = L("Border padding"), default = LAYOUT_DEFAULTS.borderPadding,
-            desc = L("Space between the buttons and the border."),
-            minValue = 0, maxValue = 20, valueStep = 1,
+            desc = L("Space between the buttons and the border. Below 0 the border moves in over the buttons' edge."),
+            minValue = -10, maxValue = 20, valueStep = 1,
             get = Getter("borderPadding"), set = Setter("borderPadding"),
+        },
+        {
+            kind = kinds.Slider, name = L("Border opacity"), default = LAYOUT_DEFAULTS.borderOpacity,
+            desc = L("Opacity of the border itself, in percent."),
+            minValue = 0, maxValue = 100, valueStep = 5,
+            get = Getter("borderOpacity"), set = Setter("borderOpacity"),
         },
         {
             kind = kinds.Slider, name = L("Border background"), default = LAYOUT_DEFAULTS.borderBackground,
             desc = L("Darkness of the background inside the border, in percent. 0: none."),
             minValue = 0, maxValue = 100, valueStep = 5,
             get = Getter("borderBackground"), set = Setter("borderBackground"),
+        },
+        {
+            kind = kinds.Checkbox, name = L("Keep relative position"), default = LAYOUT_DEFAULTS.relative,
+            desc = L("Places the bar by its share of the screen's width and height, so it stays at the same spot of the screen on another resolution or UI scale (PC and Steam Deck)."),
+            get = Getter("relative"),
+            set = function(_, value)
+                local layout = Layout(index)
+                layout.relative = value
+                if value then
+                    -- Positions saved before have no fractions yet: take them from this screen.
+                    for _, position in pairs(layout.positions) do
+                        if type(position) == "table" and not position.fx then
+                            AddFractions(position)
+                        end
+                    end
+                    if type(layout.lastPosition) == "table" and not layout.lastPosition.fx then
+                        AddFractions(layout.lastPosition)
+                    end
+                end
+                ns.ApplyExtraBars()
+            end,
         },
     }
 end
@@ -469,6 +574,7 @@ local function CreateBar(index)
     bars[index] = bar
     LibEditMode:AddFrame(bar, function(_, layoutName, point, x, y)
         local position = { point = point, x = x, y = y }
+        AddFractions(position)
         local layout = Layout(index)
         if layoutName then
             layout.positions[layoutName] = position
@@ -573,6 +679,8 @@ local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_LOGIN")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")
 events:RegisterEvent("CVAR_UPDATE")
+events:RegisterEvent("UI_SCALE_CHANGED")
+events:RegisterEvent("DISPLAY_SIZE_CHANGED")
 events:SetScript("OnEvent", ns.Guard(function(_, event, name)
     if event == "PLAYER_LOGIN" then
         LibEditMode:RegisterCallback("layout", ns.Guard(ApplyAll))
@@ -585,6 +693,8 @@ events:SetScript("OnEvent", ns.Guard(function(_, event, name)
             ApplyAll()
         end
     elseif event == "CVAR_UPDATE" and name == "lockActionBars" then
+        ApplyAll()
+    elseif event == "UI_SCALE_CHANGED" or event == "DISPLAY_SIZE_CHANGED" then
         ApplyAll()
     end
 end, "Gripbar extra bars events"))

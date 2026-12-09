@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- Grip bars: a border around the whole bar, chosen in its Edit Mode settings (None, Tooltip, Dialog, Metal, Simple panel, Inset: the game's own frame art), with its padding and a dark background of adjustable opacity.
+- Grip bars: a border around the whole bar, chosen in its Edit Mode settings (None, Tooltip, Dialog, Metal, Simple panel, Inset: the game's own frame art), even on every side, with its padding, its opacity and a dark background of adjustable opacity.
+- Grip bars: "Keep relative position" places a bar by its share of the screen, so it stays at the same spot on another resolution or UI scale (PC and Steam Deck).
+- Grip bars: "Bar visible" is a slider now; the game's dropdown menu, opened from an addon, made leaving Edit Mode error in the raid frames and blocked the gamepad's interact target.
 - Grip bars: a bar no longer shows up twice (a second working copy at the default spot in the middle, whose move in Edit Mode wrote over the spot you had set). A layout with no spot saved yet (a new one, or one made active on another device) puts the bar where you last placed it, not in the middle.
 - Grip bars: "Show key names" and "Show macro names" checkboxes in each bar's Edit Mode settings.
 - Grip bars for the gamepad UI: up to 11 action bars of your own (settings page > Grip bars), placed and set up in Edit Mode (buttons, rows, icon size and padding, visibility, empty slots) and bound in Key Bindings > Gripbar (a category of its own). Grip Bars 2-8 share the action slots of the game's bars 2-8 (numbered like them); 9-12 use action pages 7-10; bars 9-11 take up to 16 buttons, the ones over 12 on the next bar's first slots (not offered where a class's forms use them). Needs a full client restart (new files).
