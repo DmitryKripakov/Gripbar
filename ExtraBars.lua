@@ -75,8 +75,8 @@ local LAYOUT_DEFAULTS = {
 -- background is one dark texture of ours, its opacity a setting.
 local BORDERS = {
     { key = "tooltip", layout = "TooltipDefaultLayout", name = "Tooltip" },
-    { key = "dialog", layout = "Dialog", name = "Dialog" },
-    { key = "panel", layout = "SimplePanelTemplate", name = "Simple panel" },
+    { key = "dialog", layout = "Dialog", name = "Dialog", trim = 22 },
+    { key = "panel", layout = "SimplePanelTemplate", name = "Simple panel", trim = 58 },
     { key = "inset", layout = "InsetFrameTemplate", name = "Inset" },
 }
 
@@ -320,7 +320,14 @@ local function BorderFrame(bar, info)
                 frame:Hide()
                 frame = false
             else
-                frame.insets = { BorderInsets(layout) }
+                -- Edge art is mostly see-through on its inner side; trim is
+                -- how much of it (measured on the user's screenshots, 2026-12-09).
+                local trim = info.trim or 0
+                local left, right, top, bottom = BorderInsets(layout)
+                frame.insets = {
+                    math.max(0, left - trim), math.max(0, right - trim),
+                    math.max(0, top - trim), math.max(0, bottom - trim),
+                }
             end
         end
         bar.borders[info.key] = frame
