@@ -324,10 +324,7 @@ local function BorderFrame(bar, info)
                 -- how much of it (measured on the user's screenshots, 2026-12-09).
                 local trim = info.trim or 0
                 local left, right, top, bottom = BorderInsets(layout)
-                frame.insets = {
-                    math.max(0, left - trim), math.max(0, right - trim),
-                    math.max(0, top - trim), math.max(0, bottom - trim),
-                }
+                frame.insets = { left - trim, right - trim, top - trim, bottom - trim }
             end
         end
         bar.borders[info.key] = frame
