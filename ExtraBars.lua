@@ -27,7 +27,7 @@ local LibEditMode = LibStub("LibEditMode")
 
 local BAR_COUNT = 11
 local BUTTON_COUNT = 12 -- one action page
-local MAX_BUTTONS = 16 -- bars 9-11 may run on into the next bar's page (4 x 4)
+local MAX_BUTTONS = 25 -- bars 9-12 share pages 7-10 and may run on into the next ones (5 x 5)
 local BUTTON_SIZE = 45 -- ActionButtonTemplate
 
 local BARS = {
@@ -38,10 +38,10 @@ local BARS = {
     { page = 13, gameBar = 6 },
     { page = 14, gameBar = 7 },
     { page = 15, gameBar = 8 },
-    { page = 7, extendsTo = 9 },
-    { page = 8, extendsTo = 10 },
-    { page = 9, extendsTo = 11 },
-    { page = 10 },
+    { page = 7, pool = true },
+    { page = 8, pool = true },
+    { page = 9, pool = true },
+    { page = 10, pool = true },
 }
 
 -- Pages a class's forms or stances may swap Action Bar 1 to (bonus bars).
@@ -62,6 +62,23 @@ local LAYOUT_DEFAULTS = {
     showEmpty = true,
     showHotkeys = true,
     showMacroNames = true,
+    border = "none",
+    borderPadding = 4,
+    borderBackground = 50,
+    borderOpacity = 100,
+    relative = false,
+    slotArt = false,
+}
+
+-- Frames around a bar: the game's own nine-slice art (NineSliceLayouts of
+-- SharedXML, the same pieces its windows, dialogs and tooltips use; Forever
+-- ships Camelot art for them). Each layout's own Center is left out: the
+-- background is one dark texture of ours, its opacity a setting.
+local BORDERS = {
+    { key = "tooltip", layout = "TooltipDefaultLayout", name = "Tooltip" },
+    { key = "dialog", layout = "Dialog", name = "Dialog", trim = 22 },
+    { key = "panel", layout = "SimplePanelTemplate", name = "Simple panel", trim = 58 },
+    { key = "inset", layout = "InsetFrameTemplate", name = "Inset" },
 }
 
 local VISIBILITY = {
@@ -120,29 +137,39 @@ local function IsWanted(index)
     return GripbarDB[EnabledKey(index)] == true and IsPageFree(BARS[index].page)
 end
 
--- Bars 9-11 (internal 8-10) may hold up to 16 buttons: 13-16 take the next
--- bar's first slots, and that bar keeps the rest of its page (and cannot run
--- on itself). Bar 12 has no next bar.
+-- Bars 9-12 (internal 8-11) share pages 7-10 (48 slots) and hold up to 25
+-- buttons each. A bar starts at its own page, or right after the bar before it
+-- when that one runs on past its page; it may run on as far as the free pages
+-- go. So a bar's buttons over 12 take the next bars' first slots, and those
+-- bars keep the rest. Slots a bar of the game's pages (2-8) has stay 12.
 local Count
 
-local function Borrowed(index)
-    local prev = BARS[index - 1]
-    if not (prev and prev.extendsTo == index and IsWanted(index - 1)) then
-        return 0
+local function PoolEnd(index)
+    local last = 0
+    for i = index, BAR_COUNT do
+        local info = BARS[i]
+        if not (info.pool and IsPageFree(info.page)) or (last > 0 and info.page ~= last + 1) then
+            break
+        end
+        last = info.page
     end
-    return math.max(0, Count(index - 1) - BUTTON_COUNT)
+    return last * BUTTON_COUNT
+end
+
+local function Start(index)
+    local start = (BARS[index].page - 1) * BUTTON_COUNT + 1
+    local prev = BARS[index - 1]
+    if BARS[index].pool and prev and prev.pool and IsWanted(index - 1) then
+        start = math.max(start, Start(index - 1) + Count(index - 1))
+    end
+    return start
 end
 
 local function MaxButtons(index)
-    local borrowed = Borrowed(index)
-    if borrowed > 0 then
-        return BUTTON_COUNT - borrowed
+    if not BARS[index].pool then
+        return BUTTON_COUNT
     end
-    local next = BARS[index].extendsTo
-    if next and IsPageFree(BARS[next].page) then
-        return MAX_BUTTONS
-    end
-    return BUTTON_COUNT
+    return math.max(0, math.min(MAX_BUTTONS, PoolEnd(index) - Start(index) + 1))
 end
 
 function Count(index)
@@ -150,17 +177,49 @@ function Count(index)
 end
 
 local function Slot(index, i)
-    local borrowed = Borrowed(index)
-    if i <= BUTTON_COUNT - borrowed then
-        return (BARS[index].page - 1) * BUTTON_COUNT + borrowed + i
+    if BARS[index].pool then
+        return Start(index) + i - 1
     end
-    return (BARS[BARS[index].extendsTo].page - 1) * BUTTON_COUNT + (i - BUTTON_COUNT)
+    return (BARS[index].page - 1) * BUTTON_COUNT + i
+end
+
+-- The position saved for the active Edit Mode layout; for a layout with none yet
+-- (a new one, or one another device made active) the last position the bar was
+-- placed at in any layout, and only then the default in the middle.
+local function SavedPosition(index)
+    local layout = Layout(index)
+    local name = LibEditMode:GetActiveLayoutName()
+    local position = name and layout.positions[name]
+    if type(position) ~= "table" then
+        position = layout.lastPosition
+    end
+    if type(position) ~= "table" or not position.point then
+        position = DefaultPosition(index)
+    end
+    return position
+end
+
+-- Offsets are in UI units, and UIParent's size in units depends on the
+-- screen's shape and the UI scale: the same offsets land elsewhere on a Steam
+-- Deck (16:10, other scale) than on a PC. A position also keeps its offsets as
+-- fractions of UIParent's width / height (fx / fy); "Keep relative position"
+-- places the bar by those.
+local function AddFractions(position)
+    local width, height = UIParent:GetWidth(), UIParent:GetHeight()
+    if type(position) == "table" and position.x and width and width > 0 and height and height > 0 then
+        position.fx = position.x / width
+        position.fy = position.y / height
+    end
 end
 
 local function ApplyPosition(bar)
-    local position = Layout(bar.index).positions[LibEditMode:GetActiveLayoutName() or ""] or DefaultPosition(bar.index)
+    local position = SavedPosition(bar.index)
+    local x, y = position.x, position.y
+    if Layout(bar.index).relative and position.fx and position.fy then
+        x, y = position.fx * UIParent:GetWidth(), position.fy * UIParent:GetHeight()
+    end
     bar:ClearAllPoints()
-    bar:SetPoint(position.point, UIParent, position.point, position.x, position.y)
+    bar:SetPoint(position.point, UIParent, position.point, x, y)
 end
 
 -- Buttons fill rows left to right, top to bottom; one row is a strip, as many
@@ -190,6 +249,138 @@ local function ApplyLayout(bar)
     bar:SetSize(math.max(1, columns * step - layout.padding), math.max(1, math.ceil(math.max(count, 1) / columns) * step - layout.padding))
 end
 
+local function BorderInfo(key)
+    for _, info in ipairs(BORDERS) do
+        if info.key == key then
+            return info
+        end
+    end
+end
+
+local function BorderLayout(info)
+    local layout = info and type(NineSliceLayouts) == "table" and NineSliceLayouts[info.layout]
+    if type(layout) ~= "table" then
+        return nil
+    end
+    -- The layouts' x / y offsets fit the game's own windows (a title bar,
+    -- uneven sides): dropped, so every side sits the same way; the frame is
+    -- pushed out by each edge's own thickness instead (BorderInsets).
+    local copy = { mirrorLayout = layout.mirrorLayout }
+    for key, value in pairs(layout) do
+        if key ~= "Center" and type(value) == "table" then
+            copy[key] = {
+                atlas = value.atlas,
+                layer = value.layer,
+                subLevel = value.subLevel,
+                mirrorLayout = value.mirrorLayout,
+            }
+        end
+    end
+    return copy
+end
+
+local function AtlasSize(atlas)
+    local info = atlas and C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(atlas)
+    if info then
+        return info.width or 0, info.height or 0
+    end
+    return 0, 0
+end
+
+-- How far each edge's art reaches: the frame goes out by this much past the
+-- padding, so the edges' inner side is the padding away from the buttons.
+local function BorderInsets(layout)
+    local function piece(name, fallback)
+        local p = layout[name] or layout[fallback]
+        return p and p.atlas
+    end
+    local left = AtlasSize(piece("LeftEdge", "RightEdge"))
+    local right = AtlasSize(piece("RightEdge", "LeftEdge"))
+    local _, top = AtlasSize(piece("TopEdge", "BottomEdge"))
+    local _, bottom = AtlasSize(piece("BottomEdge", "TopEdge"))
+    return left, right, top, bottom
+end
+
+-- Only the borders whose art this client has (the corner atlas is there).
+local function AvailableBorders()
+    local list = {}
+    for _, info in ipairs(BORDERS) do
+        local layout = BorderLayout(info)
+        local corner = layout and layout.TopLeftCorner and layout.TopLeftCorner.atlas
+        if corner and C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(corner) then
+            list[#list + 1] = info
+        end
+    end
+    return list
+end
+
+-- One plain frame per border style, under the buttons and not taking the
+-- mouse; only the chosen one shows. Not secure, so fine to change any time.
+local function BorderFrame(bar, info)
+    bar.borders = bar.borders or {}
+    local frame = bar.borders[info.key]
+    if frame == nil then
+        frame = false
+        local layout = BorderLayout(info)
+        if layout and NineSliceUtil and NineSliceUtil.ApplyLayout then
+            frame = CreateFrame("Frame", nil, bar)
+            frame:EnableMouse(false)
+            local ok = pcall(NineSliceUtil.ApplyLayout, frame, layout)
+            if not ok then
+                frame:Hide()
+                frame = false
+            else
+                -- Edge art is mostly see-through on its inner side; trim is
+                -- how much of it (measured on the user's screenshots, 2026-12-09).
+                local trim = info.trim or 0
+                local left, right, top, bottom = BorderInsets(layout)
+                frame.insets = { left - trim, right - trim, top - trim, bottom - trim }
+            end
+        end
+        bar.borders[info.key] = frame
+    end
+    return frame or nil
+end
+
+local function ApplyBorder(bar)
+    local layout = Layout(bar.index)
+    local info = BorderInfo(layout.border)
+    local shown = info and BorderFrame(bar, info)
+    for _, frame in pairs(bar.borders or {}) do
+        if frame and frame ~= shown then
+            frame:Hide()
+        end
+    end
+    local pad = tonumber(layout.borderPadding) or LAYOUT_DEFAULTS.borderPadding
+    if not bar.borderBackground then
+        local background = CreateFrame("Frame", nil, bar)
+        background:EnableMouse(false)
+        background.texture = background:CreateTexture(nil, "BACKGROUND")
+        background.texture:SetAllPoints()
+        background.texture:SetColorTexture(0, 0, 0, 1)
+        bar.borderBackground = background
+    end
+    local background = bar.borderBackground
+    local level = math.max(0, bar:GetFrameLevel())
+    background:SetFrameLevel(level)
+    background:ClearAllPoints()
+    local inner = math.max(0, pad)
+    background:SetPoint("TOPLEFT", bar, "TOPLEFT", -inner, inner)
+    background:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", inner, -inner)
+    local alpha = (tonumber(layout.borderBackground) or LAYOUT_DEFAULTS.borderBackground) / 100
+    background:SetShown(shown ~= nil and alpha > 0)
+    background.texture:SetAlpha(alpha)
+    if shown then
+        local left, right, top, bottom = unpack(shown.insets)
+        shown:SetFrameLevel(level)
+        shown:SetAlpha((tonumber(layout.borderOpacity) or LAYOUT_DEFAULTS.borderOpacity) / 100)
+        shown:ClearAllPoints()
+        shown:SetPoint("TOPLEFT", bar, "TOPLEFT", -(pad + left), pad + top)
+        shown:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", pad + right, -(pad + bottom))
+        shown:Show()
+    end
+end
+
 local function ButtonConfig(bar)
     local layout = Layout(bar.index)
     return {
@@ -207,6 +398,13 @@ local function ApplyConfig(bar)
     for _, button in ipairs(bar.buttons) do
         button:UpdateConfig(config)
         button:SetAttribute("buttonlock", GetCVarBool("lockActionBars"))
+        -- The game's main bar art in empty slots (ActionButtonTemplate's SlotArt,
+        -- shown by the game's bars instead of the plain SlotBackground).
+        if button.SlotArt and button.SlotBackground then
+            local art = Layout(bar.index).slotArt
+            button.SlotArt:SetShown(art)
+            button.SlotBackground:SetAlpha(art and 0 or 1)
+        end
     end
 end
 
@@ -233,6 +431,7 @@ local function RefreshBar(bar)
         return
     end
     ApplyLayout(bar)
+    ApplyBorder(bar)
     ApplyPosition(bar)
     ApplyConfig(bar)
     ApplyVisibility(bar)
@@ -253,10 +452,47 @@ local function LayoutSettings(bar)
         end
     end
     local kinds = LibEditMode.SettingType
+    -- A choice as a slider whose value shows the choice's name. Not a
+    -- dropdown: a menu opened from addon code taints the game's gamepad frame
+    -- focus (FrameControlsManager), and leaving Edit Mode then errors in the
+    -- game's raid frames and blocks SetPreferredGamepadInteractTarget.
+    local function Choice(name, desc, key, values)
+        local function IndexOf(value)
+            for i, v in ipairs(values) do
+                if v.value == value then
+                    return i
+                end
+            end
+            return 1
+        end
+        return {
+            kind = kinds.Slider, name = name, desc = desc,
+            default = IndexOf(LAYOUT_DEFAULTS[key]),
+            minValue = 1, maxValue = math.max(2, #values), valueStep = 1,
+            formatter = function(value)
+                local v = values[math.floor((tonumber(value) or 1) + 0.5)]
+                return v and v.text or ""
+            end,
+            get = function()
+                return IndexOf(Layout(index)[key])
+            end,
+            set = function(_, value)
+                local v = values[math.floor((tonumber(value) or 1) + 0.5)]
+                if v then
+                    Layout(index)[key] = v.value
+                    ns.ApplyExtraBars()
+                end
+            end,
+        }
+    end
+    local borderValues = { { text = L("None"), value = "none" } }
+    for _, info in ipairs(AvailableBorders()) do
+        borderValues[#borderValues + 1] = { text = L(info.name), value = info.key }
+    end
     return {
         {
             kind = kinds.Slider, name = L("Buttons"), default = LAYOUT_DEFAULTS.buttons,
-            desc = BARS[index].extendsTo and string.format(L("Over 12, the buttons take the first slots of %s, which keeps the rest."), BarName(BARS[index].extendsTo)) or nil,
+            desc = BARS[index].pool and L("Grip Bars 9-12 share 48 action slots. Over 12, a bar's buttons take the first slots of the next Grip bars, which keep the rest.") or nil,
             minValue = 1, maxValue = #bar.buttons, valueStep = 1,
             get = Getter("buttons"), set = Setter("buttons"),
         },
@@ -276,19 +512,20 @@ local function LayoutSettings(bar)
             minValue = 0, maxValue = 20, valueStep = 1,
             get = Getter("padding"), set = Setter("padding"),
         },
-        {
-            kind = kinds.Dropdown, name = L("Bar visible"), default = LAYOUT_DEFAULTS.visibility,
-            values = {
-                { text = L("Always"), value = "always" },
-                { text = L("In combat"), value = "combat" },
-                { text = L("Out of combat"), value = "nocombat" },
-            },
-            get = Getter("visibility"), set = Setter("visibility"),
-        },
+        Choice(L("Bar visible"), nil, "visibility", {
+            { text = L("Always"), value = "always" },
+            { text = L("In combat"), value = "combat" },
+            { text = L("Out of combat"), value = "nocombat" },
+        }),
         {
             kind = kinds.Checkbox, name = L("Always show buttons"), default = LAYOUT_DEFAULTS.showEmpty,
             desc = L("Shows empty slots too. Off: only slots holding an action show (empty ones still show while an action is on the cursor)."),
             get = Getter("showEmpty"), set = Setter("showEmpty"),
+        },
+        {
+            kind = kinds.Checkbox, name = L("Slot art"), default = LAYOUT_DEFAULTS.slotArt,
+            desc = L("Empty slots show the art of the game's main action bar instead of a plain dark background."),
+            get = Getter("slotArt"), set = Setter("slotArt"),
         },
         {
             kind = kinds.Checkbox, name = L("Show key names"), default = LAYOUT_DEFAULTS.showHotkeys,
@@ -300,6 +537,46 @@ local function LayoutSettings(bar)
             desc = L("Shows the macro's name at the bottom of buttons holding a macro."),
             get = Getter("showMacroNames"), set = Setter("showMacroNames"),
         },
+        Choice(L("Border"), L("A frame around the whole bar, in the game's own art."), "border", borderValues),
+        {
+            kind = kinds.Slider, name = L("Border padding"), default = LAYOUT_DEFAULTS.borderPadding,
+            desc = L("Space between the buttons and the border. Below 0 the border moves in over the buttons' edge."),
+            minValue = -10, maxValue = 20, valueStep = 1,
+            get = Getter("borderPadding"), set = Setter("borderPadding"),
+        },
+        {
+            kind = kinds.Slider, name = L("Border opacity"), default = LAYOUT_DEFAULTS.borderOpacity,
+            desc = L("Opacity of the border itself, in percent."),
+            minValue = 0, maxValue = 100, valueStep = 5,
+            get = Getter("borderOpacity"), set = Setter("borderOpacity"),
+        },
+        {
+            kind = kinds.Slider, name = L("Border background"), default = LAYOUT_DEFAULTS.borderBackground,
+            desc = L("Darkness of the background inside the border, in percent. 0: none."),
+            minValue = 0, maxValue = 100, valueStep = 5,
+            get = Getter("borderBackground"), set = Setter("borderBackground"),
+        },
+        {
+            kind = kinds.Checkbox, name = L("Keep relative position"), default = LAYOUT_DEFAULTS.relative,
+            desc = L("Places the bar by its share of the screen's width and height, so it stays at the same spot of the screen on another resolution or UI scale (PC and Steam Deck)."),
+            get = Getter("relative"),
+            set = function(_, value)
+                local layout = Layout(index)
+                layout.relative = value
+                if value then
+                    -- Positions saved before have no fractions yet: take them from this screen.
+                    for _, position in pairs(layout.positions) do
+                        if type(position) == "table" and not position.fx then
+                            AddFractions(position)
+                        end
+                    end
+                    if type(layout.lastPosition) == "table" and not layout.lastPosition.fx then
+                        AddFractions(layout.lastPosition)
+                    end
+                end
+                ns.ApplyExtraBars()
+            end,
+        },
     }
 end
 
@@ -310,16 +587,26 @@ local function CreateBar(index)
     bar.buttons = {}
     bar:SetClampedToScreen(true)
     bar:SetSize(BUTTON_SIZE, BUTTON_SIZE)
-    for i = 1, info.extendsTo and MAX_BUTTONS or BUTTON_COUNT do
+    for i = 1, info.pool and MAX_BUTTONS or BUTTON_COUNT do
         local button = LAB:CreateButton(i, "GripbarExtraBar" .. index .. "Button" .. i, bar, ButtonConfig(bar))
         button:SetState(0, "action", (info.page - 1) * BUTTON_COUNT + math.min(i, BUTTON_COUNT))
         bar.buttons[i] = button
     end
+    -- Known before LibEditMode hears of it: AddFrame may run the "layout"
+    -- callbacks (and so ApplyAll) right inside, and a bar not yet in bars[]
+    -- was made a second time there (two working Grip Bars, one of them
+    -- orphaned at the default spot; moving it wrote over the saved spot).
+    bars[index] = bar
     LibEditMode:AddFrame(bar, function(_, layoutName, point, x, y)
-        Layout(index).positions[layoutName] = { point = point, x = x, y = y }
+        local position = { point = point, x = x, y = y }
+        AddFractions(position)
+        local layout = Layout(index)
+        if layoutName then
+            layout.positions[layoutName] = position
+        end
+        layout.lastPosition = position
     end, DefaultPosition(index), BarName(index))
     LibEditMode:AddFrameSettings(bar, LayoutSettings(bar))
-    bars[index] = bar
     return bar
 end
 
@@ -346,20 +633,54 @@ local function MigrateBindings()
     GripbarDB.extraBarBindsKeybind = nil
 end
 
+local applying, applyAgain = false, false
+
+local function ApplyAllOnce()
+    for index = 1, BAR_COUNT do
+        local bar = bars[index]
+        if not bar and IsWanted(index) then
+            local existing = _G["GripbarExtraBar" .. index]
+            if existing then
+                -- Never a second frame of that name: two would both work and
+                -- only one would follow Edit Mode.
+                ns.Log(string.format("[extrabars] GripbarExtraBar%d already exists, not made again", index))
+                if existing.index == index and existing.buttons then
+                    bars[index] = existing
+                    bar = existing
+                end
+            else
+                bar = CreateBar(index)
+            end
+        end
+        if bar then
+            RefreshBar(bar)
+        end
+    end
+end
+
+-- Not re-entered: a call from inside (LibEditMode's callbacks fire while a bar
+-- registers) only asks for one more pass once this one is done.
 local function ApplyAll()
     if InCombatLockdown() then
         pending = true
         return
     end
+    if applying then
+        applyAgain = true
+        return
+    end
     pending = false
-    for index = 1, BAR_COUNT do
-        local bar = bars[index]
-        if not bar and IsWanted(index) then
-            bar = CreateBar(index)
-        end
-        if bar then
-            RefreshBar(bar)
-        end
+    applying = true
+    local ok, err
+    local passes = 0
+    repeat
+        applyAgain = false
+        passes = passes + 1
+        ok, err = pcall(ApplyAllOnce)
+    until not ok or not applyAgain or passes >= 3
+    applying = false
+    if not ok then
+        error(err, 0)
     end
 end
 
@@ -383,6 +704,8 @@ local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_LOGIN")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")
 events:RegisterEvent("CVAR_UPDATE")
+events:RegisterEvent("UI_SCALE_CHANGED")
+events:RegisterEvent("DISPLAY_SIZE_CHANGED")
 events:SetScript("OnEvent", ns.Guard(function(_, event, name)
     if event == "PLAYER_LOGIN" then
         LibEditMode:RegisterCallback("layout", ns.Guard(ApplyAll))
@@ -396,6 +719,8 @@ events:SetScript("OnEvent", ns.Guard(function(_, event, name)
         end
     elseif event == "CVAR_UPDATE" and name == "lockActionBars" then
         ApplyAll()
+    elseif event == "UI_SCALE_CHANGED" or event == "DISPLAY_SIZE_CHANGED" then
+        ApplyAll()
     end
 end, "Gripbar extra bars events"))
 
@@ -403,7 +728,7 @@ end, "Gripbar extra bars events"))
 _G.BINDING_HEADER_GRIPBAR = "Gripbar"
 _G.BINDING_CATEGORY_GRIPBAR = "Gripbar"
 for index = 1, BAR_COUNT do
-    for i = 1, BARS[index].extendsTo and MAX_BUTTONS or BUTTON_COUNT do
+    for i = 1, BARS[index].pool and MAX_BUTTONS or BUTTON_COUNT do
         _G["BINDING_NAME_CLICK GripbarExtraBar" .. index .. "Button" .. i .. ":LeftButton"] =
             string.format(L("%s, button %d"), BarName(index), i)
     end
