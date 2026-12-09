@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Grip bars 9-12: up to 25 buttons (a 5 x 5 grid). They share 48 action slots (pages 7-10); a bar's buttons over 12 take the first slots of the next Grip bars, so a 5 x 5 fits on Grip Bars 9 and 10, Grip Bar 11 takes up to 24 and Grip Bar 12 up to 12. Grip Bars 2-8 stay at 12 (the game's bars' slots).
 - Grip bars: "Slot art" shows the game's main action bar art in empty slots.
 - Grip bars: a border around the whole bar, chosen in its Edit Mode settings (None, Tooltip, Dialog, Simple panel, Inset: the game's own frame art), even on every side, with its padding, its opacity and a dark background of adjustable opacity.
 - Grip bars: "Keep relative position" places a bar by its share of the screen, so it stays at the same spot on another resolution or UI scale (PC and Steam Deck).

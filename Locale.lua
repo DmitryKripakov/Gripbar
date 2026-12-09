@@ -426,7 +426,7 @@ if locale == "ruRU" then
         ["%s, button %d"] = "%s, кнопка %d",
         ["Buttons"] = "Кнопки",
         ["Rows"] = "Строки",
-        ["Over 12, the buttons take the first slots of %s, which keeps the rest."] = "Кнопки сверх 12 берут первые слоты панели «%s», у неё остаются остальные.",
+        ["Grip Bars 9-12 share 48 action slots. Over 12, a bar's buttons take the first slots of the next Grip bars, which keep the rest."] = "Grip-панели 9-12 делят 48 слотов действий. Кнопки сверх 12 занимают первые слоты следующих Grip-панелей, у них остаются остальные.",
         ["1 is a strip; as many rows as buttons is a column."] = "1 — полоска; столько строк, сколько кнопок, — столбец.",
         ["Icon size"] = "Размер значков",
         ["Icon padding"] = "Отступ между значками",

@@ -99,6 +99,15 @@
 	<Binding name="CLICK GripbarExtraBar8Button14:LeftButton" category="Gripbar"/>
 	<Binding name="CLICK GripbarExtraBar8Button15:LeftButton" category="Gripbar"/>
 	<Binding name="CLICK GripbarExtraBar8Button16:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar8Button17:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar8Button18:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar8Button19:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar8Button20:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar8Button21:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar8Button22:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar8Button23:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar8Button24:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar8Button25:LeftButton" category="Gripbar"/>
 	<Binding name="CLICK GripbarExtraBar9Button1:LeftButton" category="Gripbar"/>
 	<Binding name="CLICK GripbarExtraBar9Button2:LeftButton" category="Gripbar"/>
 	<Binding name="CLICK GripbarExtraBar9Button3:LeftButton" category="Gripbar"/>
@@ -115,6 +124,15 @@
 	<Binding name="CLICK GripbarExtraBar9Button14:LeftButton" category="Gripbar"/>
 	<Binding name="CLICK GripbarExtraBar9Button15:LeftButton" category="Gripbar"/>
 	<Binding name="CLICK GripbarExtraBar9Button16:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar9Button17:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar9Button18:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar9Button19:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar9Button20:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar9Button21:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar9Button22:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar9Button23:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar9Button24:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar9Button25:LeftButton" category="Gripbar"/>
 	<Binding name="CLICK GripbarExtraBar10Button1:LeftButton" category="Gripbar"/>
 	<Binding name="CLICK GripbarExtraBar10Button2:LeftButton" category="Gripbar"/>
 	<Binding name="CLICK GripbarExtraBar10Button3:LeftButton" category="Gripbar"/>
@@ -131,6 +149,15 @@
 	<Binding name="CLICK GripbarExtraBar10Button14:LeftButton" category="Gripbar"/>
 	<Binding name="CLICK GripbarExtraBar10Button15:LeftButton" category="Gripbar"/>
 	<Binding name="CLICK GripbarExtraBar10Button16:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar10Button17:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar10Button18:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar10Button19:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar10Button20:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar10Button21:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar10Button22:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar10Button23:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar10Button24:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar10Button25:LeftButton" category="Gripbar"/>
 	<Binding name="CLICK GripbarExtraBar11Button1:LeftButton" category="Gripbar"/>
 	<Binding name="CLICK GripbarExtraBar11Button2:LeftButton" category="Gripbar"/>
 	<Binding name="CLICK GripbarExtraBar11Button3:LeftButton" category="Gripbar"/>
@@ -143,4 +170,17 @@
 	<Binding name="CLICK GripbarExtraBar11Button10:LeftButton" category="Gripbar"/>
 	<Binding name="CLICK GripbarExtraBar11Button11:LeftButton" category="Gripbar"/>
 	<Binding name="CLICK GripbarExtraBar11Button12:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar11Button13:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar11Button14:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar11Button15:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar11Button16:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar11Button17:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar11Button18:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar11Button19:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar11Button20:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar11Button21:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar11Button22:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar11Button23:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar11Button24:LeftButton" category="Gripbar"/>
+	<Binding name="CLICK GripbarExtraBar11Button25:LeftButton" category="Gripbar"/>
 </Bindings>
