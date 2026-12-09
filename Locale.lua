@@ -448,6 +448,8 @@ if locale == "ruRU" then
         ["Opacity of the border itself, in percent."] = "Непрозрачность самой рамки, в процентах.",
         ["Keep relative position"] = "Относительная позиция",
         ["Places the bar by its share of the screen's width and height, so it stays at the same spot of the screen on another resolution or UI scale (PC and Steam Deck)."] = "Ставит панель по доле ширины и высоты экрана, чтобы она стояла в том же месте экрана при другом разрешении или масштабе интерфейса (ПК и Steam Deck).",
+        ["Slot art"] = "Фон слотов",
+        ["Empty slots show the art of the game's main action bar instead of a plain dark background."] = "Пустые слоты показывают узор основной панели игры вместо простого тёмного фона.",
         ["Tooltip"] = "Подсказка",
         ["Dialog"] = "Диалог",
         ["Simple panel"] = "Простая панель",

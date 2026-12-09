@@ -67,6 +67,7 @@ local LAYOUT_DEFAULTS = {
     borderBackground = 50,
     borderOpacity = 100,
     relative = false,
+    slotArt = false,
 }
 
 -- Frames around a bar: the game's own nine-slice art (NineSliceLayouts of
@@ -388,6 +389,13 @@ local function ApplyConfig(bar)
     for _, button in ipairs(bar.buttons) do
         button:UpdateConfig(config)
         button:SetAttribute("buttonlock", GetCVarBool("lockActionBars"))
+        -- The game's main bar art in empty slots (ActionButtonTemplate's SlotArt,
+        -- shown by the game's bars instead of the plain SlotBackground).
+        if button.SlotArt and button.SlotBackground then
+            local art = Layout(bar.index).slotArt
+            button.SlotArt:SetShown(art)
+            button.SlotBackground:SetAlpha(art and 0 or 1)
+        end
     end
 end
 
@@ -504,6 +512,11 @@ local function LayoutSettings(bar)
             kind = kinds.Checkbox, name = L("Always show buttons"), default = LAYOUT_DEFAULTS.showEmpty,
             desc = L("Shows empty slots too. Off: only slots holding an action show (empty ones still show while an action is on the cursor)."),
             get = Getter("showEmpty"), set = Setter("showEmpty"),
+        },
+        {
+            kind = kinds.Checkbox, name = L("Slot art"), default = LAYOUT_DEFAULTS.slotArt,
+            desc = L("Empty slots show the art of the game's main action bar instead of a plain dark background."),
+            get = Getter("slotArt"), set = Setter("slotArt"),
         },
         {
             kind = kinds.Checkbox, name = L("Show key names"), default = LAYOUT_DEFAULTS.showHotkeys,
