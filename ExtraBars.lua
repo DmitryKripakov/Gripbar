@@ -62,6 +62,21 @@ local LAYOUT_DEFAULTS = {
     showEmpty = true,
     showHotkeys = true,
     showMacroNames = true,
+    border = "none",
+    borderPadding = 4,
+    borderBackground = 50,
+}
+
+-- Frames around a bar: the game's own nine-slice art (NineSliceLayouts of
+-- SharedXML, the same pieces its windows, dialogs and tooltips use; Forever
+-- ships Camelot art for them). Each layout's own Center is left out: the
+-- background is one dark texture of ours, its opacity a setting.
+local BORDERS = {
+    { key = "tooltip", layout = "TooltipDefaultLayout", name = "Tooltip" },
+    { key = "dialog", layout = "Dialog", name = "Dialog" },
+    { key = "metal", layout = "GenericMetal", name = "Metal" },
+    { key = "panel", layout = "SimplePanelTemplate", name = "Simple panel" },
+    { key = "inset", layout = "InsetFrameTemplate", name = "Inset" },
 }
 
 local VISIBILITY = {
@@ -206,6 +221,99 @@ local function ApplyLayout(bar)
     bar:SetSize(math.max(1, columns * step - layout.padding), math.max(1, math.ceil(math.max(count, 1) / columns) * step - layout.padding))
 end
 
+local function BorderInfo(key)
+    for _, info in ipairs(BORDERS) do
+        if info.key == key then
+            return info
+        end
+    end
+end
+
+local function BorderLayout(info)
+    local layout = info and type(NineSliceLayouts) == "table" and NineSliceLayouts[info.layout]
+    if type(layout) ~= "table" then
+        return nil
+    end
+    local copy = {}
+    for key, value in pairs(layout) do
+        if key ~= "Center" then
+            copy[key] = value
+        end
+    end
+    return copy
+end
+
+-- Only the borders whose art this client has (the corner atlas is there).
+local function AvailableBorders()
+    local list = {}
+    for _, info in ipairs(BORDERS) do
+        local layout = BorderLayout(info)
+        local corner = layout and layout.TopLeftCorner and layout.TopLeftCorner.atlas
+        if corner and C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(corner) then
+            list[#list + 1] = info
+        end
+    end
+    return list
+end
+
+-- One plain frame per border style, under the buttons and not taking the
+-- mouse; only the chosen one shows. Not secure, so fine to change any time.
+local function BorderFrame(bar, info)
+    bar.borders = bar.borders or {}
+    local frame = bar.borders[info.key]
+    if frame == nil then
+        frame = false
+        local layout = BorderLayout(info)
+        if layout and NineSliceUtil and NineSliceUtil.ApplyLayout then
+            frame = CreateFrame("Frame", nil, bar)
+            frame:EnableMouse(false)
+            local ok = pcall(NineSliceUtil.ApplyLayout, frame, layout)
+            if not ok then
+                frame:Hide()
+                frame = false
+            end
+        end
+        bar.borders[info.key] = frame
+    end
+    return frame or nil
+end
+
+local function ApplyBorder(bar)
+    local layout = Layout(bar.index)
+    local info = BorderInfo(layout.border)
+    local shown = info and BorderFrame(bar, info)
+    for _, frame in pairs(bar.borders or {}) do
+        if frame and frame ~= shown then
+            frame:Hide()
+        end
+    end
+    local pad = tonumber(layout.borderPadding) or LAYOUT_DEFAULTS.borderPadding
+    if not bar.borderBackground then
+        local background = CreateFrame("Frame", nil, bar)
+        background:EnableMouse(false)
+        background.texture = background:CreateTexture(nil, "BACKGROUND")
+        background.texture:SetAllPoints()
+        background.texture:SetColorTexture(0, 0, 0, 1)
+        bar.borderBackground = background
+    end
+    local background = bar.borderBackground
+    local level = math.max(0, bar:GetFrameLevel())
+    background:SetFrameLevel(level)
+    background:ClearAllPoints()
+    background:SetPoint("TOPLEFT", bar, "TOPLEFT", -pad, pad)
+    background:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", pad, -pad)
+    local alpha = (tonumber(layout.borderBackground) or LAYOUT_DEFAULTS.borderBackground) / 100
+    background:SetShown(shown ~= nil and alpha > 0)
+    background.texture:SetAlpha(alpha)
+    if shown then
+        shown:SetFrameLevel(level)
+        shown:ClearAllPoints()
+        shown:SetPoint("TOPLEFT", bar, "TOPLEFT", -pad, pad)
+        shown:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", pad, -pad)
+        shown:Show()
+    end
+end
+
 local function ButtonConfig(bar)
     local layout = Layout(bar.index)
     return {
@@ -249,6 +357,7 @@ local function RefreshBar(bar)
         return
     end
     ApplyLayout(bar)
+    ApplyBorder(bar)
     ApplyPosition(bar)
     ApplyConfig(bar)
     ApplyVisibility(bar)
@@ -269,6 +378,10 @@ local function LayoutSettings(bar)
         end
     end
     local kinds = LibEditMode.SettingType
+    local borderValues = { { text = L("None"), value = "none" } }
+    for _, info in ipairs(AvailableBorders()) do
+        borderValues[#borderValues + 1] = { text = L(info.name), value = info.key }
+    end
     return {
         {
             kind = kinds.Slider, name = L("Buttons"), default = LAYOUT_DEFAULTS.buttons,
@@ -315,6 +428,24 @@ local function LayoutSettings(bar)
             kind = kinds.Checkbox, name = L("Show macro names"), default = LAYOUT_DEFAULTS.showMacroNames,
             desc = L("Shows the macro's name at the bottom of buttons holding a macro."),
             get = Getter("showMacroNames"), set = Setter("showMacroNames"),
+        },
+        {
+            kind = kinds.Dropdown, name = L("Border"), default = LAYOUT_DEFAULTS.border,
+            desc = L("A frame around the whole bar, in the game's own art."),
+            values = borderValues,
+            get = Getter("border"), set = Setter("border"),
+        },
+        {
+            kind = kinds.Slider, name = L("Border padding"), default = LAYOUT_DEFAULTS.borderPadding,
+            desc = L("Space between the buttons and the border."),
+            minValue = 0, maxValue = 20, valueStep = 1,
+            get = Getter("borderPadding"), set = Setter("borderPadding"),
+        },
+        {
+            kind = kinds.Slider, name = L("Border background"), default = LAYOUT_DEFAULTS.borderBackground,
+            desc = L("Darkness of the background inside the border, in percent. 0: none."),
+            minValue = 0, maxValue = 100, valueStep = 5,
+            get = Getter("borderBackground"), set = Setter("borderBackground"),
         },
     }
 end
