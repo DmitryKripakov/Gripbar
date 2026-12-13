@@ -437,6 +437,38 @@ addon:RegisterEvent("CVAR_UPDATE")
 addon:RegisterEvent("GAMEPAD_STANCE_BAR_OVERRIDE_CHANGED")
 addon:RegisterEvent("GAMEPAD_POSSESS_BAR_OVERRIDE_CHANGED")
 
+-- Bursty events redraw every button at most once per frame. Item data loads
+-- come by the thousand while an auction house scan (Auctionator) reads the
+-- listings; a full redraw for each one ran the frame past the game's script
+-- time limit (2026-12-13). Item loads only matter for item icons and counts
+-- on our buttons, so they wait a little longer and fold into one redraw.
+local ITEM_VISUALS_DELAY = 0.25
+local frameVisualsQueued, itemVisualsQueued = false, false
+local FlushFrameVisuals = ns.Guard(function()
+    frameVisualsQueued = false
+    UpdateAllButtonVisuals()
+end, "Gripbar button visuals")
+local FlushItemVisuals = ns.Guard(function()
+    itemVisualsQueued = false
+    if not frameVisualsQueued then
+        UpdateAllButtonVisuals()
+    end
+end, "Gripbar item visuals")
+
+local function QueueButtonVisuals()
+    if not frameVisualsQueued then
+        frameVisualsQueued = true
+        C_Timer.After(0, FlushFrameVisuals)
+    end
+end
+
+local function QueueItemVisuals()
+    if not itemVisualsQueued then
+        itemVisualsQueued = true
+        C_Timer.After(ITEM_VISUALS_DELAY, FlushItemVisuals)
+    end
+end
+
 addon:SetScript("OnEvent", ns.Guard(function(_, event, arg1, arg2, arg3)
     if event == "ADDON_LOADED" then
         if arg1 ~= ADDON_NAME then
@@ -610,7 +642,6 @@ addon:SetScript("OnEvent", ns.Guard(function(_, event, arg1, arg2, arg3)
         or event == "LOSS_OF_CONTROL_UPDATE"
         or event == "BAG_UPDATE_COOLDOWN"
         or event == "BAG_UPDATE_DELAYED"
-        or event == "ITEM_DATA_LOAD_RESULT"
         or event == "START_AUTOREPEAT_SPELL"
         or event == "STOP_AUTOREPEAT_SPELL"
         or event == "PLAYER_ENTER_COMBAT"
@@ -618,6 +649,8 @@ addon:SetScript("OnEvent", ns.Guard(function(_, event, arg1, arg2, arg3)
         or event == "TRADE_SKILL_SHOW"
         or event == "TRADE_SKILL_CLOSE"
         or event == "PLAYER_EQUIPMENT_CHANGED" then
-        UpdateAllButtonVisuals()
+        QueueButtonVisuals()
+    elseif event == "ITEM_DATA_LOAD_RESULT" then
+        QueueItemVisuals()
     end
 end, "Gripbar events"))
